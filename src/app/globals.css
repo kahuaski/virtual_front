@@ -1,26 +1,165 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-background: #ffffff;
+  --color-surface: #ffffff;
+  --color-foreground: #0b1220;
+  --color-muted: #475569;
+  --color-line: #e2e8f0;
+  --color-primary: #1d4ed8;
+  --color-primary-strong: #1e40af;
+  --color-primary-soft: #eff6ff;
+  --color-primary-line: #bfdbfe;
+  --color-primary-foreground: #ffffff;
+  --color-accent: #f97316;
+  --color-accent-strong: #ea580c;
+  --color-accent-soft: #fff7ed;
+  --color-accent-line: #fed7aa;
+  --color-accent-foreground: #0b1220;
+  --color-success: #16a34a;
+  --color-warning: #f59e0b;
+  --color-danger: #dc2626;
+  --color-info: #2563eb;
+  --radius-ui: 4px;
+  --shadow-low: 0 1px 2px rgb(15 23 42 / 0.06);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--app-font-sans);
+  --font-display: var(--app-font-display);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --app-font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --app-font-display:
+    var(--font-instrument-serif), Georgia, "Times New Roman", serif;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-line);
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--app-font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv11", "ss01";
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--app-font-display);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background-color: var(--color-primary-soft);
+    color: var(--color-primary-strong);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-ui border border-transparent px-4 py-2 text-sm font-semibold whitespace-nowrap transition duration-150 ease-out;
+    font-family: var(--app-font-sans);
+    box-shadow: var(--shadow-low);
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .btn:active {
+    transform: translateY(1px);
+  }
+
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-50;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .btn-primary {
+    background-color: var(--color-primary);
+    color: var(--color-primary-foreground);
+  }
+
+  .btn-primary:hover {
+    background-color: var(--color-primary-strong);
+  }
+
+  .btn-secondary {
+    background-color: var(--color-surface);
+    border-color: var(--color-primary-line);
+    color: var(--color-primary-strong);
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--color-primary-line);
+  }
+
+  .btn-accent {
+    background-color: var(--color-accent);
+    color: var(--color-accent-foreground);
+  }
+
+  .btn-accent:hover {
+    background-color: var(--color-accent-strong);
+  }
+
+  .btn-outline {
+    background-color: var(--color-surface);
+    border-color: var(--color-line);
+    color: var(--color-foreground);
+  }
+
+  .btn-outline:hover {
+    background-color: var(--color-surface);
+    border-color: var(--color-primary-line);
+    color: var(--color-primary-strong);
+  }
+
+  .btn-ghost {
+    background-color: var(--color-surface);
+    border-color: transparent;
+    color: var(--color-muted);
+    box-shadow: none;
+  }
+
+  .btn-ghost:hover {
+    background-color: var(--color-surface);
+    color: var(--color-primary-strong);
+  }
+
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+
+  .btn-lg {
+    @apply px-5 py-2.5 text-base;
+  }
+
+  .btn-icon {
+    @apply h-9 w-9 p-0;
+  }
 }

@@ -1,0 +1,31 @@
+import { http } from "@/lib/http/client";
+import type {
+  CreateProductInput,
+  ListProductsParams,
+  Paginated,
+  Product,
+  UpdateProductInput,
+} from "@/types/api";
+
+export const productsService = {
+  list(
+    params: ListProductsParams = {},
+    signal?: AbortSignal,
+  ): Promise<Paginated<Product>> {
+    return http.get<Paginated<Product>>("/products", { params, signal });
+  },
+
+  getById(id: string, signal?: AbortSignal): Promise<Product> {
+    return http.get<Product>(`/products/${encodeURIComponent(id)}`, { signal });
+  },
+
+  create(input: CreateProductInput): Promise<Product> {
+    return http.post<Product>("/products", { body: input });
+  },
+
+  update(id: string, input: UpdateProductInput): Promise<Product> {
+    return http.patch<Product>(`/products/${encodeURIComponent(id)}`, {
+      body: input,
+    });
+  },
+};

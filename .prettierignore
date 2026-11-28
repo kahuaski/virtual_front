@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+build
+coverage
+*.log
+*.tsbuildinfo
+.env*
+!.env.example
+package-lock.json
+next-env.d.ts
+.kaddo
+knowledge
+AGENTS.md

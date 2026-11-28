@@ -1,36 +1,86 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# tiendavirtualFL-web
 
-## Getting Started
+Frontend Next.js de la tienda virtual. Consume la API NestJS del repositorio `virtual` (`tiendavirtualFL`) y sigue la metodología Kaddo para mantener conocimiento, decisiones y Work Items junto al código.
 
-First, run the development server:
+## Estructura
+
+- `src/app/`: rutas y layouts de App Router (composición pura).
+  - `(app)/layout.tsx`: protege el grupo autenticado con `RequireAuth` + `AppShellTemplate` (`/dashboard` y `/catalog`).
+  - `(app)/catalog/layout.tsx`: protege el catálogo con `RequirePermission("catalog:read")`.
+- `src/components/`: UI organizada con **Diseño Atómico**:
+  - `atoms/`: primitivos sin lógica de negocio ni stores (`Button`, `Input`, `Label`, `Badge`, `Card`, `Spinner`).
+  - `molecules/`: composición de atoms (`FormField`, `StatusBadge`, `StateCard`, `SectionHeader`, `MetaItem`, `NavLink`, `Pagination`, `ProductPrice`, `AlertItem`).
+  - `organisms/`: vistas por dominio (`auth/`, `catalog/`, `dashboard/`, `feedback/`) conectadas a un único hook.
+  - `templates/`: disposiciones de pantalla (`AuthCardTemplate`, `AppShellTemplate`).
+- `src/guards/`: guardas de ruta y permisos (`RequireAuth`, `RequirePermission`).
+- `src/hooks/`: lógica reactiva, estado, formularios, navegación y efectos agrupados por dominio (`auth/`, `catalog/`, `dashboard/`, `feedback/`).
+- `src/services/`: clientes tipados por recurso contra `/api/v0` (`auth`, `products`, `inventory`, `offers`, `tenants`, `users`).
+- `src/providers/`: contexto de sesión (`AuthProvider`).
+- `src/store/`: stores Zustand pequeños para feedback global (`loading-store`, `alert-store`).
+- `src/lib/`: infraestructura y helpers puros (`http/`, `auth/`, `navigation/`, `ui/`).
+- `src/types/`: tipos de contratos de la API.
+- `knowledge/`: conocimiento Kaddo (negocio, producto, técnico y delivery).
+- `.kaddo/`: artefactos generados por Kaddo; no editar manualmente.
+- `.env.example`: variables públicas de configuración; copiar a `.env.local`.
+
+## Puesta en marcha
+
+Requiere Node.js 20+ (el entorno local usa Node 24) y npm.
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+El frontend queda en `http://localhost:3001` para no chocar con la API, que usa `http://localhost:3000`. La API debe estar levantada según `virtual/README.md`, con sus rutas bajo `/api/v0`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Validación
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run test
+npm run format:check
+npm run lint
+npm run build
+```
 
-## Learn More
+## Base visual
 
-To learn more about Next.js, take a look at the following resources:
+Los tokens de la paleta, radios, sombras y botones están en `src/app/globals.css`:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `primary`: `#1d4ed8`, `accent`: `#f97316`, fondo y superficie: `#ffffff`.
+- Radio de controles y tarjetas: `4px` (`rounded-ui`).
+- Sombra baja de una sola capa (`shadow-low`).
+- Botones globales (`.btn`, `.btn-primary`, `.btn-secondary`, `.btn-accent`, `.btn-outline`, `.btn-ghost` y tamaños) expuestos mediante `Button` y `ButtonLink` en `src/components/atoms/button.tsx`.
+- Tipografía: `Manrope` para cuerpo y `Instrument Serif` para titulares.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Servicios, hooks y sesión
 
-## Deploy on Vercel
+- Los servicios CRUD viven en `src/services/` y consumen `src/lib/http/client.ts` (que normaliza errores a `ApiError`, gestiona el loader global y reintenta una vez en `401` cuando el provider configura el refresh).
+- Los componentes no llaman a `fetch` ni a `services/` directamente: consumen hooks en `src/hooks/`.
+- `AuthProvider` (`src/providers/auth-provider.tsx`) mantiene el access token solo en memoria; el refresh token vive en cookie HttpOnly gestionada por la API. El hook `useAuth` vive en `src/hooks/auth/use-auth.ts`.
+- La navegación del dashboard y los accesos rápidos se filtran con `requiredPermission` a partir de los permisos activos devueltos por `GET /api/v0/auth/me`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Trabajo con Kaddo
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Este repositorio usa Kaddo con el mismo patrón que `virtual`:
+
+- Leer `knowledge/` antes de implementar.
+- No editar `.kaddo/` a mano.
+- No generar roadmap sin revisar `kaddo questions`.
+- No implementar sin un Work Item revisado y en `in-progress` (`kaddo ready <id>` y `kaddo start <id>`).
+- Regenerar `AGENTS.md` con `kaddo adapters install opencode --inject`.
+- Después de cambios, ejecutar `kaddo guard`.
+
+Skills del proyecto disponibles en `knowledge/skills/`:
+
+- `atomic-design`, `react-hook-form-zod`, `zod-validation`, `zustand-state`, `clean-code`, `ui-design` y `animations`.
+
+Estado actual:
+
+- WI-001: base de frontend con API, sesión, catálogo y detalle (`draft`; requiere revisión humana antes de `kaddo ready WI-001`).
+- Carrito, checkout, administración y reportes: candidatos de fases posteriores.
+
+## Notas del entorno
+
+`kaddo init` y parte de `kaddo scan` fallan en este entorno con `ERR_TTY_INIT_FAILED`. La configuración inicial se materializó siguiendo `.kaddo/config.yml` de `virtual` y se completó con `kaddo add agents --all`, `kaddo add skills --all`, `kaddo add stack` y `kaddo adapters install opencode --inject`.
