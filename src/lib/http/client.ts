@@ -12,6 +12,7 @@ export type QueryValue = string | number | boolean | null | undefined;
 
 export interface RequestOptions {
   params?: object;
+  headers?: Record<string, string>;
   body?: unknown;
   signal?: AbortSignal;
   skipAuth?: boolean;
@@ -20,9 +21,31 @@ export interface RequestOptions {
 
 type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
 
-const defaultBaseUrl = (
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000/api/v0"
-).replace(/\/+$/, "");
+export const LOCAL_API_BASE_URL = "http://localhost:3000/api/v0";
+export const PRODUCTION_API_BASE_URL =
+  "https://smoggy-zitella-tranqui-45397858.apps.mistral.run/api/v0";
+
+export function resolveDefaultApiBaseUrl(options?: {
+  apiBaseUrl?: string;
+  nodeEnv?: string;
+}): string {
+  const explicitUrl = options?.apiBaseUrl?.trim();
+
+  if (explicitUrl) {
+    return explicitUrl.replace(/\/+$/, "");
+  }
+
+  return (
+    options?.nodeEnv === "production"
+      ? PRODUCTION_API_BASE_URL
+      : LOCAL_API_BASE_URL
+  ).replace(/\/+$/, "");
+}
+
+const defaultBaseUrl = resolveDefaultApiBaseUrl({
+  apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
+  nodeEnv: process.env.NODE_ENV,
+});
 
 let config: HttpClientConfig = {
   baseUrl: defaultBaseUrl,
@@ -91,9 +114,19 @@ async function performFetch(
   tokenOverride?: string | null,
 ): Promise<Response> {
   const headers = new Headers();
+  const isFormData =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
 
-  if (options.body !== undefined) {
+  if (options.body !== undefined && !isFormData) {
     headers.set("Content-Type", "application/json");
+  }
+
+  if (options.headers) {
+    for (const [key, value] of Object.entries(options.headers)) {
+      if (value) {
+        headers.set(key, value);
+      }
+    }
   }
 
   const token = options.skipAuth
@@ -107,7 +140,12 @@ async function performFetch(
   return fetch(url, {
     method,
     headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body:
+      options.body === undefined
+        ? undefined
+        : isFormData
+          ? (options.body as FormData)
+          : JSON.stringify(options.body),
     credentials: "include",
     cache: "no-store",
     signal: options.signal,

@@ -23,11 +23,11 @@ export default function SignInPage({
   searchParams: SearchParams;
 }) {
   return (
-    <main className="flex flex-1 items-center justify-center bg-background px-6 py-16">
+    <main className="flex flex-1 items-center justify-center bg-background px-4 py-10 sm:px-6 sm:py-16">
       <AuthCardTemplate
-        eyebrow="Llmatiba"
-        title="Ingresa a tu tienda"
-        description="Usa tus credenciales para continuar. La sesión se restaura desde la cookie segura de la API."
+        eyebrow="Panel administrativo"
+        title="Ingresa al panel"
+        description="Acceso exclusivo para administración. La sesión se restaura desde la cookie segura de la API."
         footer={
           <Link
             href="/"

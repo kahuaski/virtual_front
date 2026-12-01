@@ -2,11 +2,14 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuth } from "@/hooks/auth/use-auth";
 import { useAuthStatus } from "@/hooks/auth/use-auth-status";
+import { useHomeAuthPanel } from "@/hooks/auth/use-home-auth-panel";
+import { usePanelAccess } from "@/hooks/auth/use-panel-access";
 import { usePermission } from "@/hooks/auth/use-permission";
 import { useRequireAuth } from "@/hooks/auth/use-require-auth";
 import { useSignInForm } from "@/hooks/auth/use-sign-in-form";
 import { ApiError } from "@/lib/http/api-error";
 import { showGlobalError, showGlobalValidationAlert } from "@/lib/ui/alerts";
+import { createUser } from "@/test/factories";
 
 const replaceMock = vi.fn();
 let pathnameMock = "/catalog";
@@ -101,7 +104,7 @@ describe("hooks de auth", () => {
     });
   });
 
-  describe("useRequireAuth y usePermission", () => {
+  describe("useRequireAuth, usePanelAccess y usePermission", () => {
     it("redirige a /sign-in con next codificado si no está autenticado", () => {
       pathnameMock = "/catalog";
       mockAuthState({ status: "unauthenticated" });
@@ -109,6 +112,33 @@ describe("hooks de auth", () => {
       renderHook(() => useRequireAuth());
 
       expect(replaceMock).toHaveBeenCalledWith("/sign-in?next=%2Fcatalog");
+    });
+
+    it("bloquea cuentas CUSTOMER en usePanelAccess y permite roles administrativos", async () => {
+      const signOut = vi.fn().mockResolvedValue(undefined);
+
+      mockAuthState({
+        status: "authenticated",
+        user: createUser({ role: "CUSTOMER" }),
+        signOut,
+      });
+
+      const customer = renderHook(() => usePanelAccess());
+      expect(customer.result.current.isAuthenticated).toBe(true);
+      expect(customer.result.current.allowed).toBe(false);
+
+      await act(async () => {
+        await customer.result.current.handleSignOut();
+      });
+      expect(signOut).toHaveBeenCalledTimes(1);
+
+      mockAuthState({
+        status: "authenticated",
+        user: createUser({ role: "TENANT_ADMIN" }),
+      });
+
+      const admin = renderHook(() => usePanelAccess());
+      expect(admin.result.current.allowed).toBe(true);
     });
 
     it("evalúa permisos solo cuando está autenticado", () => {
@@ -128,6 +158,32 @@ describe("hooks de auth", () => {
         isAuthenticated: true,
         allowed: false,
       });
+    });
+  });
+
+  describe("useHomeAuthPanel", () => {
+    it("redirige a /dashboard cuando hay sesión administrativa", () => {
+      mockAuthState({
+        status: "authenticated",
+        user: createUser({ role: "TENANT_STAFF" }),
+      });
+
+      const { result } = renderHook(() => useHomeAuthPanel());
+      expect(result.current.isAdminSession).toBe(true);
+      expect(result.current.isRestrictedRole).toBe(false);
+      expect(replaceMock).toHaveBeenCalledWith("/dashboard");
+    });
+
+    it("marca rol restringido y no redirige cuando es CUSTOMER", () => {
+      mockAuthState({
+        status: "authenticated",
+        user: createUser({ role: "CUSTOMER" }),
+      });
+
+      const { result } = renderHook(() => useHomeAuthPanel());
+      expect(result.current.isAdminSession).toBe(false);
+      expect(result.current.isRestrictedRole).toBe(true);
+      expect(replaceMock).not.toHaveBeenCalled();
     });
   });
 });

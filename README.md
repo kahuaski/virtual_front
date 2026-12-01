@@ -1,11 +1,11 @@
 # tiendavirtualFL-web
 
-Frontend Next.js de la tienda virtual. Consume la API NestJS del repositorio `virtual` (`tiendavirtualFL`) y sigue la metodología Kaddo para mantener conocimiento, decisiones y Work Items junto al código.
+Panel administrativo Next.js de la tienda virtual (`SUPER_ADMIN`, `TENANT_ADMIN` y `TENANT_STAFF`). Consume la API NestJS del repositorio `virtual` (`tiendavirtualFL`) de forma independiente a la web de clientes (`CUSTOMER`).
 
 ## Estructura
 
-- `src/app/`: rutas y layouts de App Router (composición pura).
-  - `(app)/layout.tsx`: protege el grupo autenticado con `RequireAuth` + `AppShellTemplate` (`/dashboard` y `/catalog`).
+- `src/app/`: rutas planas y layouts de App Router (composición pura).
+  - `(app)/layout.tsx`: protege el panel con `RequireAuth` + `RequirePanelAccess` (rechaza `CUSTOMER`) + `AppShellTemplate` (`/dashboard`, `/catalog` y futuros módulos administrativos).
   - `(app)/catalog/layout.tsx`: protege el catálogo con `RequirePermission("catalog:read")`.
 - `src/components/`: UI organizada con **Diseño Atómico**:
   - `atoms/`: primitivos sin lógica de negocio ni stores (`Button`, `Input`, `Label`, `Badge`, `Card`, `Spinner`).

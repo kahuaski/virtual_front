@@ -14,7 +14,7 @@ export function Pagination({
   onNext,
 }: PaginationProps) {
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className="flex items-center justify-between gap-2 sm:gap-4">
       <Button
         variant="outline"
         size="sm"
@@ -23,7 +23,7 @@ export function Pagination({
       >
         Anterior
       </Button>
-      <p className="text-sm text-muted">
+      <p className="text-xs whitespace-nowrap text-muted sm:text-sm">
         Página {page} de {totalPages}
       </p>
       <Button

@@ -8,12 +8,12 @@ interface AppShellTemplateProps {
 
 export function AppShellTemplate({ children }: AppShellTemplateProps) {
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-background">
-      <DashboardNavbar />
-      <div className="flex flex-1">
-        <DashboardSidebar />
+    <div className="flex min-h-full flex-1 overflow-x-clip bg-background">
+      <DashboardSidebar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <DashboardNavbar />
         <main className="flex-1">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-10 sm:px-10">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-5 sm:gap-6 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
             {children}
           </div>
         </main>

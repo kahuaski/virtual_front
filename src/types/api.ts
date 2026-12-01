@@ -145,6 +145,13 @@ export interface CreateProductImageInput {
   altText?: string | null;
 }
 
+export interface UploadedProductImage {
+  url: string;
+  key: string;
+  contentType: "image/jpeg" | "image/png" | "image/webp";
+  size: number;
+}
+
 export interface CreateProductInput {
   name: string;
   description: string;

@@ -20,7 +20,12 @@ export const productsService = {
   },
 
   create(input: CreateProductInput): Promise<Product> {
-    return http.post<Product>("/products", { body: input });
+    const tenantId = input.tenantId?.trim() || undefined;
+
+    return http.post<Product>("/products", {
+      headers: tenantId ? { "x-tenant-id": tenantId } : undefined,
+      body: input,
+    });
   },
 
   update(id: string, input: UpdateProductInput): Promise<Product> {

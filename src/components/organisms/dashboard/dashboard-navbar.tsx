@@ -2,61 +2,233 @@
 
 import Link from "next/link";
 import { Badge } from "@/components/atoms/badge";
+import { Button } from "@/components/atoms/button";
+import { Card } from "@/components/atoms/card";
+import {
+  BellIcon,
+  LayoutGridIcon,
+  LogOutIcon,
+  MenuIcon,
+  PackageIcon,
+  RefreshIcon,
+  ShieldIcon,
+  XIcon,
+} from "@/components/atoms/icons";
 import { NavLink } from "@/components/molecules/nav-link";
 import { authStatusLabels } from "@/components/molecules/status-badge";
 import { useDashboardNavigation } from "@/hooks/dashboard/use-dashboard-navigation";
+import {
+  dashboardNavSectionLabels,
+  type DashboardNavIcon,
+} from "@/lib/navigation/dashboard-navigation";
+
+const navIcons: Record<DashboardNavIcon, React.ReactNode> = {
+  dashboard: <LayoutGridIcon className="h-4 w-4" />,
+  catalog: <PackageIcon className="h-4 w-4" />,
+};
 
 export function DashboardNavbar() {
-  const { items, user, status, userInitial } = useDashboardNavigation();
+  const {
+    items,
+    user,
+    status,
+    permissions,
+    userInitial,
+    signingOut,
+    mobileMenuOpen,
+    closeMobileMenu,
+    toggleMobileMenu,
+    handleSignOut,
+  } = useDashboardNavigation();
+
+  const tenantTitle = user?.tenantId ?? "Alcance Global";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-surface">
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-6 py-4 sm:px-10">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/dashboard"
-            aria-label="Ir al dashboard"
-            className="font-display text-xl text-foreground"
-          >
-            Llmatiba
-          </Link>
-          <Badge
-            variant="primary"
-            className="hidden font-medium sm:inline-flex"
-          >
-            Panel
-          </Badge>
-        </div>
+    <>
+      <header className="sticky top-0 z-30 border-b border-line bg-surface">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Button
+              variant="outline"
+              size="icon"
+              className="shrink-0 lg:hidden"
+              onClick={toggleMobileMenu}
+              aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-admin-drawer"
+            >
+              {mobileMenuOpen ? (
+                <XIcon className="h-4 w-4" />
+              ) : (
+                <MenuIcon className="h-4 w-4" />
+              )}
+            </Button>
 
-        <nav
-          aria-label="Navegación principal móvil"
-          className="flex gap-2 lg:hidden"
-        >
-          {items.map((item) => (
-            <NavLink
-              key={item.href}
-              href={item.href}
-              label={item.label}
-              active={item.active}
-            />
-          ))}
-        </nav>
-
-        <div className="hidden min-w-0 items-center gap-3 sm:flex">
-          <div className="min-w-0 text-right">
-            <p className="truncate text-sm font-medium text-foreground">
-              {user?.email ?? "Sesión"}
-            </p>
-            <p className="text-xs text-muted">{authStatusLabels[status]}</p>
+            <Link
+              href="/dashboard"
+              aria-label="Ir al dashboard"
+              className="flex min-w-0 items-center gap-2"
+            >
+              <span
+                aria-hidden="true"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-ui bg-primary text-xs font-bold text-primary-foreground"
+              >
+                LL
+              </span>
+              <span className="truncate font-display text-xl text-foreground">
+                Llmatiba
+              </span>
+            </Link>
+            <Badge
+              variant="primary"
+              className="hidden shrink-0 font-medium sm:inline-flex"
+            >
+              Admin
+            </Badge>
           </div>
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ui border border-primary-line bg-surface text-sm font-semibold text-primary-strong"
-          >
-            {userInitial}
-          </span>
+
+          <div className="hidden items-center gap-3 lg:flex">
+            <div className="flex items-center gap-2 rounded-ui border border-line bg-surface px-3 py-1.5 text-xs font-medium text-foreground">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full bg-success"
+              />
+              <span>API /api/v0</span>
+            </div>
+            <div className="flex items-center gap-1.5 rounded-ui border border-line bg-surface px-3 py-1.5 text-xs font-medium text-muted">
+              <RefreshIcon className="h-3.5 w-3.5 text-primary" />
+              <span>{authStatusLabels[status]}</span>
+            </div>
+          </div>
+
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-ui border border-line bg-surface text-muted sm:flex"
+            >
+              <BellIcon className="h-4 w-4" />
+            </span>
+            <div className="hidden min-w-0 text-right sm:block">
+              <p className="truncate text-sm font-semibold text-foreground">
+                {user?.email ?? "Sesión"}
+              </p>
+              <p className="text-xs text-muted">{user?.role ?? "Admin"}</p>
+            </div>
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ui border border-primary-line bg-primary-soft text-sm font-bold text-primary-strong"
+            >
+              {userInitial}
+            </span>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      {mobileMenuOpen ? (
+        <div
+          id="mobile-admin-drawer"
+          className="fixed inset-0 z-40 flex lg:hidden"
+        >
+          <button
+            type="button"
+            aria-label="Cerrar menú lateral"
+            onClick={closeMobileMenu}
+            className="fixed inset-0 bg-foreground/30 backdrop-blur-[1px]"
+          />
+
+          <div className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-line bg-surface shadow-low">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 items-center justify-center rounded-ui bg-primary text-xs font-bold text-primary-foreground"
+                >
+                  LL
+                </span>
+                <span className="font-display text-lg text-foreground">
+                  Llmatiba
+                </span>
+              </div>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={closeMobileMenu}
+                aria-label="Cerrar menú"
+              >
+                <XIcon className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <div className="border-b border-line p-4">
+              <Card padding="none" className="p-3">
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ui bg-primary text-xs font-bold text-primary-foreground"
+                  >
+                    {userInitial}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {tenantTitle}
+                    </p>
+                    <p className="truncate text-xs text-muted">
+                      {user?.role ?? "Admin"} · {permissions.length} permisos
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            </div>
+
+            <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-4">
+              <div>
+                <p className="px-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
+                  {dashboardNavSectionLabels.operations}
+                </p>
+                <nav
+                  aria-label="Navegación principal móvil"
+                  className="mt-2 flex flex-col gap-1.5"
+                >
+                  {items.map((item) => (
+                    <div key={item.href} onClick={closeMobileMenu}>
+                      <NavLink
+                        href={item.href}
+                        label={item.label}
+                        active={item.active}
+                        variant="solid"
+                        icon={navIcons[item.icon]}
+                      />
+                    </div>
+                  ))}
+                </nav>
+              </div>
+
+              <div className="mt-auto border-t border-line pt-4">
+                <div className="rounded-ui border border-line bg-surface p-3">
+                  <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+                    <ShieldIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
+                    <span className="truncate">{user?.email ?? "—"}</span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-muted">
+                    Estado: {authStatusLabels[status]}
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    fullWidth
+                    className="mt-3"
+                    onClick={handleSignOut}
+                    disabled={signingOut}
+                  >
+                    <LogOutIcon className="h-3.5 w-3.5" />
+                    {signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }

@@ -1,16 +1,33 @@
 import type { Permission } from "@/types/api";
 
+export type DashboardNavSection = "operations" | "administration";
+export type DashboardNavIcon = "dashboard" | "catalog";
+
 export interface DashboardNavItem {
   href: string;
   label: string;
+  section: DashboardNavSection;
+  icon: DashboardNavIcon;
   requiredPermission?: Permission;
 }
 
+export const dashboardNavSectionLabels: Record<DashboardNavSection, string> = {
+  operations: "Operaciones comerciales",
+  administration: "Administración",
+};
+
 export const dashboardNavItems: DashboardNavItem[] = [
-  { href: "/dashboard", label: "Dashboard" },
+  {
+    href: "/dashboard",
+    label: "Visión General",
+    section: "operations",
+    icon: "dashboard",
+  },
   {
     href: "/catalog",
-    label: "Catálogo",
+    label: "Catálogo y Stock",
+    section: "operations",
+    icon: "catalog",
     requiredPermission: "catalog:read",
   },
 ];

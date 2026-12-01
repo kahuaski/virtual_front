@@ -1,37 +1,61 @@
 "use client";
 
+import { Button } from "@/components/atoms/button";
 import { StateCard } from "@/components/molecules/state-card";
-import { AuthStatusCard } from "@/components/organisms/auth/auth-status-card";
 import { SignInForm } from "@/components/organisms/auth/sign-in-form";
 import { AuthCardTemplate } from "@/components/templates/auth-card-template";
-import { useAuth } from "@/hooks/auth/use-auth";
+import { useHomeAuthPanel } from "@/hooks/auth/use-home-auth-panel";
 
 export function HomeAuthPanel() {
-  const { status } = useAuth();
+  const {
+    status,
+    isAdminSession,
+    isRestrictedRole,
+    signingOut,
+    handleSignOut,
+  } = useHomeAuthPanel();
 
-  if (status === "loading") {
+  if (status === "loading" || isAdminSession) {
     return (
       <StateCard
         tone="primary"
-        message="Cargando sesión…"
+        message={isAdminSession ? "Redirigiendo al panel…" : "Cargando sesión…"}
         role="status"
         className="w-full max-w-md"
       />
     );
   }
 
-  if (status === "unauthenticated") {
+  if (isRestrictedRole) {
     return (
-      <AuthCardTemplate
-        eyebrow="Acceso público"
-        title="Ingresa para continuar"
+      <StateCard
+        tone="danger"
+        title="Acceso restringido"
         titleAs="h1"
-        description="Usa tu email y contraseña de Llmatiba para acceder a tu panel."
+        message="Este panel es exclusivo para administración. Tu cuenta no tiene acceso a esta aplicación."
+        role="alert"
+        className="w-full max-w-md"
       >
-        <SignInForm />
-      </AuthCardTemplate>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleSignOut}
+          disabled={signingOut}
+        >
+          {signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
+        </Button>
+      </StateCard>
     );
   }
 
-  return <AuthStatusCard />;
+  return (
+    <AuthCardTemplate
+      eyebrow="Panel administrativo"
+      title="Ingresa al panel"
+      titleAs="h1"
+      description="Usa tus credenciales administrativas de Llmatiba para continuar."
+    >
+      <SignInForm />
+    </AuthCardTemplate>
+  );
 }

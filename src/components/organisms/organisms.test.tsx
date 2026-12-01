@@ -8,17 +8,23 @@ import { DashboardNavbar } from "@/components/organisms/dashboard/dashboard-navb
 import { DashboardSidebar } from "@/components/organisms/dashboard/dashboard-sidebar";
 import { GlobalLoader } from "@/components/organisms/feedback/global-loader";
 import { RequireAuth } from "@/guards/require-auth";
+import { RequirePanelAccess } from "@/guards/require-panel-access";
 import { RequirePermission } from "@/guards/require-permission";
-import { useAuth } from "@/hooks/auth/use-auth";
 import { useAuthStatus } from "@/hooks/auth/use-auth-status";
+import { useHomeAuthPanel } from "@/hooks/auth/use-home-auth-panel";
+import { usePanelAccess } from "@/hooks/auth/use-panel-access";
 import { usePermission } from "@/hooks/auth/use-permission";
 import { useRequireAuth } from "@/hooks/auth/use-require-auth";
 import { useProductList } from "@/hooks/catalog/use-product-list";
 import { useDashboardNavigation } from "@/hooks/dashboard/use-dashboard-navigation";
 import { useGlobalLoading } from "@/hooks/feedback/use-global-loading";
+import type { Product } from "@/types/api";
 
-vi.mock("@/hooks/auth/use-auth", () => ({ useAuth: vi.fn() }));
 vi.mock("@/hooks/auth/use-auth-status", () => ({ useAuthStatus: vi.fn() }));
+vi.mock("@/hooks/auth/use-home-auth-panel", () => ({
+  useHomeAuthPanel: vi.fn(),
+}));
+vi.mock("@/hooks/auth/use-panel-access", () => ({ usePanelAccess: vi.fn() }));
 vi.mock("@/hooks/auth/use-require-auth", () => ({ useRequireAuth: vi.fn() }));
 vi.mock("@/hooks/auth/use-permission", () => ({ usePermission: vi.fn() }));
 vi.mock("@/hooks/catalog/use-product-list", () => ({
@@ -40,69 +46,107 @@ vi.mock("@/hooks/auth/use-sign-in-form", () => ({
   }),
 }));
 
+function makeProductListState(
+  overrides: Partial<ReturnType<typeof useProductList>> = {},
+): ReturnType<typeof useProductList> {
+  return {
+    items: [],
+    filteredItems: [],
+    page: 1,
+    total: 0,
+    totalPages: 1,
+    loading: false,
+    error: null,
+    stats: {
+      total: 0,
+      optimalCount: 0,
+      lowStockCount: 0,
+      outOfStockCount: 0,
+      criticalCount: 0,
+    },
+    search: "",
+    kindFilter: "all",
+    stockFilter: "all",
+    hasActiveFilters: false,
+    selectedIds: [],
+    allSelected: false,
+    canWriteCatalog: false,
+    tenantLabel: "tenant-1",
+    setSearch: vi.fn(),
+    setKindFilter: vi.fn(),
+    setStockFilter: vi.fn(),
+    resetFilters: vi.fn(),
+    filterCriticalStock: vi.fn(),
+    toggleSelectAll: vi.fn(),
+    toggleSelectRow: vi.fn(),
+    refresh: vi.fn(),
+    goToPreviousPage: vi.fn(),
+    goToNextPage: vi.fn(),
+    ...overrides,
+  };
+}
+
 describe("organisms y guards (vista conectada a hooks)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("ProductList renderiza estados de carga, error, vacío y listado", async () => {
+  it("ProductList renderiza estados de carga, error, tabla y paginación", async () => {
     const user = userEvent.setup();
     const goToNextPage = vi.fn();
 
-    vi.mocked(useProductList).mockReturnValue({
-      items: [],
-      page: 1,
-      totalPages: 1,
-      loading: true,
-      error: null,
-      goToPreviousPage: vi.fn(),
-      goToNextPage,
-    });
+    vi.mocked(useProductList).mockReturnValue(
+      makeProductListState({ loading: true }),
+    );
 
     const { rerender } = render(<ProductList />);
     expect(screen.getByText("Cargando productos…")).toBeInTheDocument();
 
-    vi.mocked(useProductList).mockReturnValue({
-      items: [],
-      page: 1,
-      totalPages: 1,
-      loading: false,
-      error: "Fallo de catálogo",
-      goToPreviousPage: vi.fn(),
-      goToNextPage,
-    });
+    vi.mocked(useProductList).mockReturnValue(
+      makeProductListState({ error: "Fallo de catálogo" }),
+    );
 
     rerender(<ProductList />);
     expect(screen.getByRole("alert")).toHaveTextContent("Fallo de catálogo");
 
-    vi.mocked(useProductList).mockReturnValue({
-      items: [
-        {
-          id: "p1",
-          tenantId: "t1",
-          name: "Zapatillas",
-          slug: "zapatillas",
-          description: "Cómodas",
-          kind: "STOCK",
-          images: [],
-          inventory: { stock: 4, unitPriceAmount: "49.90", currency: "USD" },
-          pricing: null,
-          isActive: true,
-          createdAt: "",
-          updatedAt: "",
+    const sampleProduct: Product = {
+      id: "p1",
+      tenantId: "t1",
+      name: "Zapatillas",
+      slug: "zapatillas",
+      description: "Cómodas",
+      kind: "STOCK",
+      images: [],
+      inventory: { stock: 4, unitPriceAmount: "49.90", currency: "USD" },
+      pricing: null,
+      isActive: true,
+      createdAt: "",
+      updatedAt: "",
+    };
+
+    vi.mocked(useProductList).mockReturnValue(
+      makeProductListState({
+        items: [sampleProduct],
+        filteredItems: [sampleProduct],
+        total: 2,
+        totalPages: 2,
+        stats: {
+          total: 2,
+          optimalCount: 0,
+          lowStockCount: 1,
+          outOfStockCount: 0,
+          criticalCount: 1,
         },
-      ],
-      page: 1,
-      totalPages: 2,
-      loading: false,
-      error: null,
-      goToPreviousPage: vi.fn(),
-      goToNextPage,
-    });
+        goToNextPage,
+      }),
+    );
 
     rerender(<ProductList />);
     expect(screen.getByText("Zapatillas")).toBeInTheDocument();
-    expect(screen.getByText("49.90 USD")).toBeInTheDocument();
+    expect(screen.getByText("49.90")).toBeInTheDocument();
+    expect(
+      screen.getByText(/alerta de stock en esta página/i),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Siguiente" }));
     expect(goToNextPage).toHaveBeenCalledTimes(1);
@@ -133,23 +177,29 @@ describe("organisms y guards (vista conectada a hooks)", () => {
   });
 
   it("HomeAuthPanel muestra login cuando no hay sesión", () => {
-    vi.mocked(useAuth).mockReturnValue({
+    vi.mocked(useHomeAuthPanel).mockReturnValue({
       status: "unauthenticated",
-      user: null,
-      permissions: [],
-      signIn: vi.fn(),
-      signOut: vi.fn(),
-      refreshSession: vi.fn(),
-      hasPermission: vi.fn(),
+      isAdminSession: false,
+      isRestrictedRole: false,
+      signingOut: false,
+      handleSignOut: vi.fn(),
     });
 
     render(<HomeAuthPanel />);
-    expect(screen.getByText("Ingresa para continuar")).toBeInTheDocument();
+    expect(screen.getByText("Ingresa al panel")).toBeInTheDocument();
   });
 
   it("DashboardNavbar y DashboardSidebar renderizan ítems desde useDashboardNavigation", () => {
     vi.mocked(useDashboardNavigation).mockReturnValue({
-      items: [{ href: "/dashboard", label: "Dashboard", active: true }],
+      items: [
+        {
+          href: "/dashboard",
+          label: "Visión General",
+          section: "operations",
+          icon: "dashboard",
+          active: true,
+        },
+      ],
       user: {
         id: "u1",
         email: "admin@llmatiba.com",
@@ -162,6 +212,12 @@ describe("organisms y guards (vista conectada a hooks)", () => {
       status: "authenticated",
       permissions: ["catalog:read"],
       userInitial: "A",
+      signingOut: false,
+      mobileMenuOpen: true,
+      openMobileMenu: vi.fn(),
+      closeMobileMenu: vi.fn(),
+      toggleMobileMenu: vi.fn(),
+      handleSignOut: vi.fn(),
     });
 
     render(
@@ -171,7 +227,7 @@ describe("organisms y guards (vista conectada a hooks)", () => {
       </>,
     );
 
-    expect(screen.getAllByText("Dashboard")).toHaveLength(2);
+    expect(screen.getAllByText("Visión General")).toHaveLength(2);
     expect(screen.getByText("1 permisos")).toBeInTheDocument();
   });
 
@@ -185,7 +241,7 @@ describe("organisms y guards (vista conectada a hooks)", () => {
     expect(screen.getByText("Cargando…")).toBeInTheDocument();
   });
 
-  it("RequireAuth y RequirePermission protegen el contenido", () => {
+  it("RequireAuth, RequirePanelAccess y RequirePermission protegen el contenido", () => {
     vi.mocked(useRequireAuth).mockReturnValue({ status: "loading" });
     const { rerender } = render(
       <RequireAuth>
@@ -201,6 +257,19 @@ describe("organisms y guards (vista conectada a hooks)", () => {
       </RequireAuth>,
     );
     expect(screen.getByText("Contenido")).toBeInTheDocument();
+
+    vi.mocked(usePanelAccess).mockReturnValue({
+      isAuthenticated: true,
+      allowed: false,
+      signingOut: false,
+      handleSignOut: vi.fn(),
+    });
+    render(
+      <RequirePanelAccess>
+        <span>Panel</span>
+      </RequirePanelAccess>,
+    );
+    expect(screen.getByText("Acceso restringido")).toBeInTheDocument();
 
     vi.mocked(usePermission).mockReturnValue({
       isAuthenticated: true,

@@ -45,6 +45,14 @@ export function reportUnexpectedError(error: unknown): void {
   }
 }
 
+export function showGlobalSuccess(message: string, title = "Listo"): void {
+  useAlertStore.getState().show({
+    variant: "success",
+    title,
+    message,
+  });
+}
+
 export function showGlobalValidationAlert(
   messages: string[],
   title = "Revisa el formulario",

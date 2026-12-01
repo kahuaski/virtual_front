@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RequireAuth } from "@/guards/require-auth";
+import { RequirePanelAccess } from "@/guards/require-panel-access";
 import { RequirePermission } from "@/guards/require-permission";
 import { useAuth } from "@/hooks/auth/use-auth";
-import { createAuthValue } from "@/test/factories";
+import { createAuthValue, createUser } from "@/test/factories";
 
 const router = vi.hoisted(() => ({
   replace: vi.fn(),
@@ -62,6 +63,53 @@ describe("guards de sesión", () => {
 
       expect(screen.getByText("Contenido protegido")).toBeInTheDocument();
       expect(router.replace).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("RequirePanelAccess", () => {
+    it("bloquea el acceso cuando el usuario tiene rol CUSTOMER", async () => {
+      const signOut = vi.fn().mockResolvedValue(undefined);
+      mockUseAuth.mockReturnValue(
+        createAuthValue({
+          status: "authenticated",
+          user: createUser({ role: "CUSTOMER" }),
+          signOut,
+        }),
+      );
+
+      render(
+        <RequirePanelAccess>
+          <p>Panel administrativo</p>
+        </RequirePanelAccess>,
+      );
+
+      expect(screen.getByText(/acceso restringido/i)).toBeInTheDocument();
+      expect(
+        screen.queryByText("Panel administrativo"),
+      ).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: /cerrar sesión/i }));
+
+      await waitFor(() => {
+        expect(signOut).toHaveBeenCalledOnce();
+      });
+    });
+
+    it("permite el acceso a roles administrativos", () => {
+      mockUseAuth.mockReturnValue(
+        createAuthValue({
+          status: "authenticated",
+          user: createUser({ role: "TENANT_ADMIN" }),
+        }),
+      );
+
+      render(
+        <RequirePanelAccess>
+          <p>Panel administrativo</p>
+        </RequirePanelAccess>,
+      );
+
+      expect(screen.getByText("Panel administrativo")).toBeInTheDocument();
     });
   });
 

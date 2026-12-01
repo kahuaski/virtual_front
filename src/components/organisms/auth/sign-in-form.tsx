@@ -21,7 +21,11 @@ export function SignInForm({ next }: SignInFormProps) {
         </p>
       ) : null}
 
-      <Card tone="primary" padding="none" className="mt-6 p-5 shadow-none">
+      <Card
+        tone="primary"
+        padding="none"
+        className="mt-5 p-4 shadow-none sm:mt-6 sm:p-5"
+      >
         <form onSubmit={onSubmit} noValidate className="space-y-5">
           <FormField
             id="email"

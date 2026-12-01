@@ -19,8 +19,9 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "Llmatiba — Tienda virtual",
-  description: "Catálogo, productos y compra en la tienda virtual Llmatiba.",
+  title: "Llmatiba — Panel administrativo",
+  description:
+    "Panel administrativo para la gestión de catálogo, inventario, ofertas y operación de Llmatiba.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

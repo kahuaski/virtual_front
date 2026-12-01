@@ -27,7 +27,7 @@ export function AuthCardTemplate({
       className="w-full max-w-md overflow-hidden"
     >
       <div className="h-1 bg-accent" />
-      <div className="p-8">
+      <div className="p-5 sm:p-8">
         <SectionHeader
           eyebrow={eyebrow}
           eyebrowTone="accent"

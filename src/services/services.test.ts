@@ -4,6 +4,7 @@ import {
   authService,
   inventoryService,
   offersService,
+  productImagesService,
   productsService,
   services,
   tenantsService,
@@ -27,6 +28,7 @@ describe("services", () => {
   it("expone todos los servicios desde el índice", () => {
     expect(services.auth).toBe(authService);
     expect(services.products).toBe(productsService);
+    expect(services.productImages).toBe(productImagesService);
     expect(services.inventory).toBe(inventoryService);
     expect(services.offers).toBe(offersService);
     expect(services.tenants).toBe(tenantsService);
@@ -86,6 +88,57 @@ describe("services", () => {
       expect(http.patch).toHaveBeenCalledWith("/products/prod%2F1", {
         body: { name: "Nuevo" },
       });
+    });
+    it("envía header x-tenant-id al crear producto solo cuando tenantId está presente", async () => {
+      await productsService.create({
+        tenantId: "tenant-99",
+        name: "Zapatilla",
+        description: "Desc",
+        kind: "STOCK",
+        isActive: true,
+        inventory: null,
+        images: [],
+      });
+
+      expect(http.post).toHaveBeenCalledWith("/products", {
+        headers: { "x-tenant-id": "tenant-99" },
+        body: expect.objectContaining({
+          tenantId: "tenant-99",
+          name: "Zapatilla",
+        }),
+      });
+
+      await productsService.create({
+        name: "Gorra",
+        description: "Desc",
+        kind: "STOCK",
+        isActive: true,
+        inventory: null,
+        images: [],
+      });
+
+      expect(http.post).toHaveBeenLastCalledWith("/products", {
+        headers: undefined,
+        body: expect.objectContaining({ name: "Gorra" }),
+      });
+    });
+
+    it("sube imagen en FormData al endpoint /product-images y pasa tenantId por query y header x-tenant-id", async () => {
+      const file = new File(["binary"], "foto.png", { type: "image/png" });
+      await productImagesService.upload(file, { tenantId: "tenant-99" });
+
+      expect(http.post).toHaveBeenCalledWith(
+        "/product-images",
+        expect.objectContaining({
+          params: { tenantId: "tenant-99" },
+          headers: { "x-tenant-id": "tenant-99" },
+          body: expect.any(FormData),
+        }),
+      );
+
+      const [, options] = vi.mocked(http.post).mock.calls[0];
+      const sentFormData = options?.body as FormData;
+      expect(sentFormData.get("file")).toBe(file);
     });
   });
 

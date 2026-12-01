@@ -67,6 +67,50 @@ describe("useProductList", () => {
     expect(result.current.items[0].name).toBe("Camisa Blanca");
   });
 
+  it("filtra por búsqueda y estado crítico y selecciona filas", async () => {
+    vi.mocked(productsService.list).mockResolvedValueOnce({
+      items: [
+        sampleProduct,
+        {
+          ...sampleProduct,
+          id: "p2",
+          name: "Chaqueta Técnica",
+          slug: "chaqueta-tecnica",
+          inventory: { stock: 50, unitPriceAmount: "120.00", currency: "USD" },
+        },
+      ],
+      page: 1,
+      limit: 12,
+      total: 2,
+    });
+
+    const { result } = renderHook(() => useProductList(12));
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    expect(result.current.stats.lowStockCount).toBe(1);
+    expect(result.current.stats.optimalCount).toBe(1);
+
+    act(() => {
+      result.current.filterCriticalStock();
+    });
+    expect(result.current.filteredItems).toHaveLength(1);
+    expect(result.current.filteredItems[0].id).toBe("p1");
+
+    act(() => {
+      result.current.toggleSelectAll();
+    });
+    expect(result.current.selectedIds).toEqual(["p1"]);
+    expect(result.current.allSelected).toBe(true);
+
+    act(() => {
+      result.current.resetFilters();
+    });
+    expect(result.current.filteredItems).toHaveLength(2);
+  });
+
   it("expone error cuando falla la consulta", async () => {
     vi.mocked(productsService.list).mockRejectedValueOnce(new Error("fail"));
 
