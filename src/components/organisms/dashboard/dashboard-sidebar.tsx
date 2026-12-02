@@ -1,8 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
-import { Card } from "@/components/atoms/card";
 import {
   LayoutGridIcon,
   LogOutIcon,
@@ -15,6 +15,7 @@ import {
   dashboardNavSectionLabels,
   type DashboardNavIcon,
 } from "@/lib/navigation/dashboard-navigation";
+import { iconBoxStyles, surfacePanelStyles } from "@/lib/ui/variants";
 
 const navIcons: Record<DashboardNavIcon, React.ReactNode> = {
   dashboard: <LayoutGridIcon className="h-4 w-4" />,
@@ -32,12 +33,43 @@ export function DashboardSidebar() {
 
   return (
     <aside className="hidden w-64 shrink-0 border-r border-line bg-surface lg:flex lg:flex-col">
+      <div className="flex h-16 items-center justify-between border-b border-line px-5">
+        <Link
+          href="/dashboard"
+          aria-label="Ir al dashboard"
+          className="flex min-w-0 items-center gap-2.5 rounded-ui transition-opacity duration-150 hover:opacity-85"
+        >
+          <span
+            aria-hidden="true"
+            className={iconBoxStyles({
+              tone: "solid-primary",
+              size: "sm",
+              className: "text-xs font-bold",
+            })}
+          >
+            LL
+          </span>
+          <span className="truncate font-display text-xl tracking-tight text-foreground">
+            Llmatiba
+          </span>
+        </Link>
+        <Badge variant="primary" size="sm">
+          Admin
+        </Badge>
+      </div>
+
       <div className="border-b border-line p-4">
-        <Card padding="none" className="p-3.5">
+        <div
+          className={surfacePanelStyles({ tone: "tinted", className: "p-3.5" })}
+        >
           <div className="flex items-center gap-3">
             <span
               aria-hidden="true"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ui bg-primary text-sm font-bold text-primary-foreground"
+              className={iconBoxStyles({
+                tone: "solid-primary",
+                size: "md",
+                className: "text-xs font-bold",
+              })}
             >
               {userInitial}
             </span>
@@ -49,25 +81,25 @@ export function DashboardSidebar() {
             </div>
           </div>
 
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5">
-            <Badge variant="success" className="px-2 py-0.5 text-[11px]">
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-primary-line/60 pt-2.5">
+            <Badge variant="success" size="sm">
               {user?.role ?? "ADMIN"}
             </Badge>
-            <span className="text-[11px] font-medium text-primary-strong">
+            <span className="text-[11px] font-semibold text-primary-strong tabular-nums">
               {permissions.length} permisos
             </span>
           </div>
-        </Card>
+        </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-6 p-4">
+      <div className="flex flex-1 flex-col gap-6 overflow-y-auto overscroll-contain p-4">
         <div>
           <p className="px-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
             {dashboardNavSectionLabels.operations}
           </p>
           <nav
             aria-label="Navegación principal del panel"
-            className="mt-2 flex flex-col gap-1.5"
+            className="mt-2.5 flex flex-col gap-1"
           >
             {items.map((item) => (
               <NavLink
@@ -86,9 +118,9 @@ export function DashboardSidebar() {
           <p className="px-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
             {dashboardNavSectionLabels.administration}
           </p>
-          <div className="mt-3 rounded-ui border border-line bg-surface p-3">
+          <div className="mt-2.5 rounded-ui border border-line bg-surface p-3">
             <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-              <ShieldIcon className="h-3.5 w-3.5 text-primary" />
+              <ShieldIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
               <span className="truncate">{user?.email ?? "—"}</span>
             </div>
             <p className="mt-1 text-[11px] text-muted">{user?.role ?? "—"}</p>

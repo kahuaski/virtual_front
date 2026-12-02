@@ -1,13 +1,23 @@
 import type { ReactNode } from "react";
+import { Badge } from "@/components/atoms/badge";
 import { Card } from "@/components/atoms/card";
+import { cn } from "@/lib/ui/cn";
+import { iconBoxStyles, type IconBoxTone } from "@/lib/ui/variants";
 
 export type KpiTone = "primary" | "success" | "accent" | "danger";
 
-const iconBoxClasses: Record<KpiTone, string> = {
-  primary: "border-primary-line bg-primary-soft text-primary",
-  success: "border-success/30 bg-surface text-success",
-  accent: "border-accent-line bg-accent-soft text-accent-strong",
-  danger: "border-danger/30 bg-surface text-danger",
+const kpiIconTones: Record<KpiTone, IconBoxTone> = {
+  primary: "primary",
+  success: "success",
+  accent: "accent",
+  danger: "danger",
+};
+
+const dotClasses: Record<KpiTone, string> = {
+  primary: "bg-primary",
+  success: "bg-success",
+  accent: "bg-accent",
+  danger: "bg-danger",
 };
 
 const valueClasses: Record<KpiTone, string> = {
@@ -42,30 +52,54 @@ export function KpiCard({
   return (
     <Card
       padding="none"
-      className="flex min-w-0 items-center justify-between gap-2.5 p-3.5 sm:gap-4 sm:p-5"
+      className="flex min-w-0 items-start justify-between gap-2.5 p-3.5 transition-colors duration-150 hover:border-primary-line sm:gap-4 sm:p-5"
     >
       <div className="min-w-0 flex-1">
-        <p
-          className={`truncate text-[10px] font-semibold tracking-wider uppercase sm:text-[11px] ${labelClasses[tone]}`}
-        >
-          {label}
-        </p>
-        <div className="mt-1.5 flex items-baseline gap-1.5 sm:mt-2 sm:gap-2">
+        <div className="flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "h-1.5 w-1.5 shrink-0 rounded-full",
+              dotClasses[tone],
+            )}
+          />
           <p
-            className={`truncate text-lg font-bold tracking-tight sm:text-2xl ${valueClasses[tone]}`}
+            className={cn(
+              "truncate text-[10px] font-semibold tracking-wider uppercase sm:text-[11px]",
+              labelClasses[tone],
+            )}
+          >
+            {label}
+          </p>
+        </div>
+        <div className="mt-2 flex items-baseline gap-1.5 sm:mt-2.5 sm:gap-2">
+          <p
+            className={cn(
+              "truncate text-xl font-bold tracking-tight tabular-nums sm:text-3xl",
+              valueClasses[tone],
+            )}
           >
             {value}
           </p>
           {badge ? (
-            <span className="shrink-0 rounded-ui border border-primary-line bg-primary-soft px-1.5 py-0.5 text-[10px] font-semibold text-primary-strong sm:text-[11px]">
+            <Badge
+              variant="primary"
+              size="sm"
+              className="px-1.5 py-0.5 text-[10px] sm:text-[11px]"
+            >
               {badge}
-            </span>
+            </Badge>
           ) : null}
         </div>
       </div>
 
       <span
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-ui border sm:h-10 sm:w-10 ${iconBoxClasses[tone]}`}
+        aria-hidden="true"
+        className={iconBoxStyles({
+          tone: kpiIconTones[tone],
+          size: "sm",
+          className: "sm:h-10 sm:w-10",
+        })}
       >
         {icon}
       </span>

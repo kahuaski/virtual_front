@@ -13,6 +13,8 @@ import {
   RefreshIcon,
   SearchIcon,
 } from "@/components/atoms/icons";
+import { Input } from "@/components/atoms/input";
+import { Select } from "@/components/atoms/select";
 import { KpiCard } from "@/components/molecules/kpi-card";
 import { Pagination } from "@/components/molecules/pagination";
 import { ProductTableRow } from "@/components/molecules/product-table-row";
@@ -22,6 +24,7 @@ import {
   type KindFilter,
   type StockFilter,
 } from "@/hooks/catalog/use-product-list";
+import { iconBoxStyles } from "@/lib/ui/variants";
 
 export function ProductList() {
   const {
@@ -61,7 +64,7 @@ export function ProductList() {
             Gestión de Productos e Inventario
           </h1>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <span className="inline-flex max-w-full items-center gap-2 rounded-ui border border-primary-line bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-strong">
+            <Badge variant="primary" size="md" className="max-w-full">
               <span
                 aria-hidden="true"
                 className="h-2 w-2 shrink-0 rounded-full bg-primary"
@@ -69,7 +72,7 @@ export function ProductList() {
               <span className="truncate">
                 Catálogo: {tenantLabel} ({total} productos)
               </span>
-            </span>
+            </Badge>
           </div>
           <p className="mt-2.5 max-w-2xl text-sm leading-6 text-muted">
             Precios, ofertas y disponibilidad sincronizados directamente desde
@@ -104,11 +107,19 @@ export function ProductList() {
 
       {!loading && !error && stats.criticalCount > 0 ? (
         <Card
+          tone="accent"
           padding="none"
-          className="flex flex-col gap-3 border-accent-line bg-accent-soft/50 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4"
+          className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4"
         >
           <div className="flex min-w-0 items-start gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ui border border-danger/30 bg-surface text-danger sm:h-10 sm:w-10">
+            <span
+              aria-hidden="true"
+              className={iconBoxStyles({
+                tone: "danger",
+                size: "md",
+                className: "sm:h-10 sm:w-10",
+              })}
+            >
               <AlertTriangleIcon className="h-4 w-4" />
             </span>
             <div className="min-w-0">
@@ -116,7 +127,7 @@ export function ProductList() {
                 <p className="text-sm font-semibold text-foreground">
                   Alerta de stock en esta página
                 </p>
-                <Badge variant="danger" className="px-2 py-0.5 text-[11px]">
+                <Badge variant="danger" size="sm">
                   {stats.criticalCount} críticos
                 </Badge>
               </div>
@@ -182,44 +193,50 @@ export function ProductList() {
         <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
           <div className="relative min-w-0 flex-1 lg:max-w-md">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" />
-            <input
+            <Input
               type="search"
+              tone="default"
               value={search}
+              enterKeyHint="search"
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar por nombre, slug o descripción…"
               aria-label="Buscar productos"
-              className="w-full rounded-ui border border-line bg-surface py-2 pr-3 pl-9 text-sm text-foreground transition outline-none placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="pl-9"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center lg:gap-2.5">
-            <select
+            <Select
+              tone="default"
+              controlSize="sm"
               value={kindFilter}
               onChange={(event) =>
                 setKindFilter(event.target.value as KindFilter)
               }
               aria-label="Filtrar por modelo comercial"
-              className="w-full rounded-ui border border-line bg-surface px-3 py-2 text-xs font-medium text-foreground transition outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 lg:w-auto"
+              className="font-medium lg:w-auto"
             >
               <option value="all">Todos los modelos</option>
               <option value="STOCK">Stock</option>
               <option value="UNIQUE">Único</option>
-            </select>
+            </Select>
 
-            <select
+            <Select
+              tone="default"
+              controlSize="sm"
               value={stockFilter}
               onChange={(event) =>
                 setStockFilter(event.target.value as StockFilter)
               }
               aria-label="Filtrar por estado de stock"
-              className="w-full rounded-ui border border-line bg-surface px-3 py-2 text-xs font-medium text-foreground transition outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 lg:w-auto"
+              className="font-medium lg:w-auto"
             >
               <option value="all">Estado de Stock</option>
               <option value="optimal">Stock óptimo</option>
               <option value="low">Stock bajo</option>
               <option value="out">Agotados</option>
               <option value="critical">Críticos (bajo + agotado)</option>
-            </select>
+            </Select>
 
             <Button
               variant="outline"
@@ -245,23 +262,20 @@ export function ProductList() {
         <StateCard message="No hay productos disponibles." />
       ) : (
         <Card padding="none" className="overflow-hidden">
-          <div className="flex flex-col gap-2 border-b border-line px-4 py-3 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="flex flex-col gap-2 border-b border-line bg-primary-soft/20 px-4 py-3 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <label className="flex cursor-pointer items-center gap-2.5 font-medium text-foreground">
               <input
                 type="checkbox"
                 checked={allSelected}
                 onChange={toggleSelectAll}
-                className="h-4 w-4 shrink-0 rounded-ui border-line accent-primary"
+                className="h-4 w-4 shrink-0 cursor-pointer rounded-ui border-line accent-primary"
               />
-              <span className="leading-5">
+              <span className="leading-5 tabular-nums">
                 Seleccionar página ({filteredItems.length} de {total} productos
                 mostrados)
               </span>
               {selectedIds.length > 0 ? (
-                <Badge
-                  variant="primary"
-                  className="shrink-0 px-2 py-0.5 text-[11px]"
-                >
+                <Badge variant="primary" size="sm" className="shrink-0">
                   {selectedIds.length} seleccionados
                 </Badge>
               ) : null}

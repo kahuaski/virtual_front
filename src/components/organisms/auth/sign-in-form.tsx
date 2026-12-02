@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/atoms/button";
-import { Card } from "@/components/atoms/card";
+import { ArrowRightIcon } from "@/components/atoms/icons";
 import { FormField } from "@/components/molecules/form-field";
 import { useSignInForm } from "@/hooks/auth/use-sign-in-form";
 
@@ -14,47 +14,50 @@ export function SignInForm({ next }: SignInFormProps) {
     useSignInForm(next);
 
   return (
-    <div>
+    <div className="mt-6">
       {isCheckingSession ? (
-        <p className="mb-4 text-sm font-medium text-primary-strong">
+        <p className="mb-4 rounded-ui border border-primary-line bg-primary-soft/60 px-3 py-2 text-xs font-medium text-primary-strong">
           Verificando sesión existente…
         </p>
       ) : null}
 
-      <Card
-        tone="primary"
-        padding="none"
-        className="mt-5 p-4 shadow-none sm:mt-6 sm:p-5"
-      >
-        <form onSubmit={onSubmit} noValidate className="space-y-5">
-          <FormField
-            id="email"
-            label="Email"
-            type="email"
-            autoComplete="email"
-            error={errors.email?.message}
-            {...register("email")}
-          />
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
+        <FormField
+          id="email"
+          label="Email"
+          type="email"
+          placeholder="admin@llmatiba.com"
+          autoComplete="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          enterKeyHint="next"
+          error={errors.email?.message}
+          {...register("email")}
+        />
 
-          <FormField
-            id="password"
-            label="Contraseña"
-            type="password"
-            autoComplete="current-password"
-            error={errors.password?.message}
-            {...register("password")}
-          />
+        <FormField
+          id="password"
+          label="Contraseña"
+          type="password"
+          placeholder="••••••••"
+          autoComplete="current-password"
+          enterKeyHint="done"
+          error={errors.password?.message}
+          {...register("password")}
+        />
 
-          <Button
-            type="submit"
-            variant="primary"
-            fullWidth
-            disabled={isSubmitting || isCheckingSession}
-          >
-            {isSubmitting ? "Ingresando…" : "Ingresar"}
-          </Button>
-        </form>
-      </Card>
+        <Button
+          type="submit"
+          variant="primary"
+          size="md"
+          fullWidth
+          disabled={isSubmitting || isCheckingSession}
+          className="mt-2"
+        >
+          <span>{isSubmitting ? "Ingresando…" : "Ingresar"}</span>
+          {!isSubmitting ? <ArrowRightIcon className="h-4 w-4" /> : null}
+        </Button>
+      </form>
     </div>
   );
 }

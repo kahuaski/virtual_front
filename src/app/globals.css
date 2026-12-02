@@ -22,6 +22,8 @@
   --color-info: #2563eb;
   --radius-ui: 4px;
   --shadow-low: 0 1px 2px rgb(15 23 42 / 0.06);
+  --ease-out-ui: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer-ui: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @theme inline {
@@ -45,12 +47,16 @@
 
   html {
     color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
   }
 
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--app-font-sans);
+    caret-color: var(--color-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-feature-settings: "cv11", "ss01";
@@ -66,6 +72,12 @@
     text-wrap: balance;
   }
 
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
   ::selection {
     background-color: var(--color-primary-soft);
     color: var(--color-primary-strong);
@@ -75,91 +87,23 @@
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
-}
 
-@layer components {
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-ui border border-transparent px-4 py-2 text-sm font-semibold whitespace-nowrap transition duration-150 ease-out;
-    font-family: var(--app-font-sans);
-    box-shadow: var(--shadow-low);
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
   }
 
-  .btn:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
-  }
-
-  .btn:active {
-    transform: translateY(1px);
-  }
-
-  .btn:disabled {
-    @apply cursor-not-allowed opacity-50;
-    box-shadow: none;
-    transform: none;
-  }
-
-  .btn-primary {
-    background-color: var(--color-primary);
-    color: var(--color-primary-foreground);
-  }
-
-  .btn-primary:hover {
-    background-color: var(--color-primary-strong);
-  }
-
-  .btn-secondary {
-    background-color: var(--color-surface);
-    border-color: var(--color-primary-line);
-    color: var(--color-primary-strong);
-  }
-
-  .btn-secondary:hover {
-    background-color: var(--color-primary-line);
-  }
-
-  .btn-accent {
-    background-color: var(--color-accent);
-    color: var(--color-accent-foreground);
-  }
-
-  .btn-accent:hover {
-    background-color: var(--color-accent-strong);
-  }
-
-  .btn-outline {
-    background-color: var(--color-surface);
-    border-color: var(--color-line);
-    color: var(--color-foreground);
-  }
-
-  .btn-outline:hover {
-    background-color: var(--color-surface);
-    border-color: var(--color-primary-line);
-    color: var(--color-primary-strong);
-  }
-
-  .btn-ghost {
-    background-color: var(--color-surface);
-    border-color: transparent;
-    color: var(--color-muted);
-    box-shadow: none;
-  }
-
-  .btn-ghost:hover {
-    background-color: var(--color-surface);
-    color: var(--color-primary-strong);
-  }
-
-  .btn-sm {
-    @apply px-3 py-1.5 text-xs;
-  }
-
-  .btn-lg {
-    @apply px-5 py-2.5 text-base;
-  }
-
-  .btn-icon {
-    @apply h-9 w-9 p-0;
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
   }
 }

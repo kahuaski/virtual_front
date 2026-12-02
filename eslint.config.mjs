@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Agent skills and vendored tooling assets:
+    ".agents/**",
+    ".taste-skill/**",
   ]),
 ]);
 

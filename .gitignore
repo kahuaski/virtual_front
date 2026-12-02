@@ -45,3 +45,6 @@ next-env.d.ts
 /.kaddo/
 /knowledge/
 /AGENTS.md
+/.agents/
+/.taste-skill/
+/skills-lock.json

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { navLinkStyles, type NavLinkVariant } from "@/lib/ui/variants";
 
 export interface NavLinkProps {
   href: string;
@@ -7,7 +8,7 @@ export interface NavLinkProps {
   active: boolean;
   icon?: ReactNode;
   trailing?: ReactNode;
-  variant?: "subtle" | "solid";
+  variant?: NavLinkVariant;
   className?: string;
 }
 
@@ -18,19 +19,13 @@ export function NavLink({
   icon,
   trailing,
   variant = "subtle",
-  className = "",
+  className,
 }: NavLinkProps) {
-  const stateClasses = active
-    ? variant === "solid"
-      ? "border-primary bg-primary text-primary-foreground shadow-low"
-      : "border-primary-line bg-primary-soft text-primary-strong"
-    : "border-transparent text-muted hover:border-line hover:bg-primary-soft/50 hover:text-foreground";
-
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`flex items-center justify-between gap-2.5 rounded-ui border px-3 py-2 text-sm font-medium transition ${stateClasses} ${className}`.trim()}
+      className={navLinkStyles({ active, variant, className })}
     >
       <span className="flex min-w-0 items-center gap-2.5">
         {icon ? <span className="shrink-0">{icon}</span> : null}

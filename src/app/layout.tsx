@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Instrument_Serif, Manrope } from "next/font/google";
 import { GlobalAlert } from "@/components/organisms/feedback/global-alert";
 import { GlobalLoader } from "@/components/organisms/feedback/global-loader";
@@ -22,6 +22,14 @@ export const metadata: Metadata = {
   title: "Llmatiba — Panel administrativo",
   description:
     "Panel administrativo para la gestión de catálogo, inventario, ofertas y operación de Llmatiba.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

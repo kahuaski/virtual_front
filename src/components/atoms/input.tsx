@@ -1,11 +1,27 @@
 import type { ComponentPropsWithRef } from "react";
+import {
+  fieldControlStyles,
+  type FieldControlSize,
+  type FieldControlTone,
+} from "@/lib/ui/variants";
 
-export type InputProps = ComponentPropsWithRef<"input">;
+export interface InputProps extends Omit<
+  ComponentPropsWithRef<"input">,
+  "size"
+> {
+  tone?: FieldControlTone;
+  controlSize?: FieldControlSize;
+}
 
-export function Input({ className = "", ...props }: InputProps) {
+export function Input({
+  tone = "primary",
+  controlSize = "md",
+  className,
+  ...props
+}: InputProps) {
   return (
     <input
-      className={`w-full rounded-ui border border-primary-line bg-surface px-3 py-2 text-sm text-foreground transition outline-none placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/30 aria-[invalid=true]:border-danger aria-[invalid=true]:focus:border-danger aria-[invalid=true]:focus:ring-danger/30 ${className}`.trim()}
+      className={fieldControlStyles({ tone, size: controlSize, className })}
       {...props}
     />
   );

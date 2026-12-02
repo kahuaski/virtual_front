@@ -16,9 +16,14 @@ import {
 } from "@/components/atoms/icons";
 import { KpiCard } from "@/components/molecules/kpi-card";
 import { ProductPrice } from "@/components/molecules/product-price";
-import { StatusBadge } from "@/components/molecules/status-badge";
+import { authStatusLabels } from "@/components/molecules/status-badge";
 import { getStockHealth } from "@/components/molecules/stock-bar";
 import { useDashboardOverview } from "@/hooks/dashboard/use-dashboard-overview";
+import {
+  cardStyles,
+  iconBoxStyles,
+  surfacePanelStyles,
+} from "@/lib/ui/variants";
 
 export function DashboardOverview() {
   const {
@@ -40,42 +45,62 @@ export function DashboardOverview() {
       aria-labelledby="dashboard-resumen"
       className="min-w-0 space-y-5 sm:space-y-6"
     >
-      <Card padding="none" className="overflow-hidden border-primary-line">
-        <div className="h-1.5 bg-gradient-to-r from-primary via-info to-accent" />
-        <div className="flex flex-col gap-5 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-ui border border-primary-line bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-strong">
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 rounded-full bg-success"
-                />
-                Panel administrativo
-              </span>
-              <StatusBadge status={status} />
-            </div>
+      <div
+        className={surfacePanelStyles({
+          tone: "ink",
+          className: "relative overflow-hidden",
+        })}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-primary/25 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 left-1/3 hidden h-56 w-56 rounded-full bg-accent/15 blur-3xl sm:block"
+        />
 
+        <div className="relative flex flex-wrap items-center justify-between gap-2 border-b border-primary-foreground/10 px-4 py-2.5 sm:px-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-primary-foreground">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full bg-success"
+              />
+              Panel administrativo
+            </span>
+            <span className="rounded-ui border border-primary-foreground/15 bg-primary-foreground/10 px-2 py-0.5 text-[11px] font-medium text-primary-foreground/85">
+              {authStatusLabels[status]}
+            </span>
+          </div>
+          <span className="font-mono text-[11px] text-primary-foreground/65">
+            Alcance: {tenantDisplay}
+          </span>
+        </div>
+
+        <div className="relative flex flex-col gap-5 p-4 sm:p-6 lg:flex-row lg:items-end lg:justify-between lg:p-7">
+          <div className="min-w-0">
             <h1
               id="dashboard-resumen"
-              className="mt-3 font-display text-2xl text-foreground sm:text-4xl"
+              className="font-display text-3xl tracking-tight text-primary-foreground sm:text-4xl"
             >
               Bienvenido, {displayName}
             </h1>
 
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-primary-foreground/70">
               Operando como{" "}
-              <span className="font-semibold text-foreground">
+              <span className="font-semibold text-primary-foreground">
                 {user?.role ?? "—"}
               </span>{" "}
               en{" "}
-              <span className="font-semibold text-foreground">
+              <span className="font-semibold text-primary-foreground">
                 {tenantDisplay}
               </span>
               {user?.email ? (
                 <>
                   {" "}
                   ·{" "}
-                  <span className="break-all text-foreground">
+                  <span className="break-all text-primary-foreground/90">
                     {user.email}
                   </span>
                 </>
@@ -97,7 +122,7 @@ export function DashboardOverview() {
               </ButtonLink>
             ) : null}
             <Button
-              variant="outline"
+              variant="inverse"
               size="sm"
               onClick={handleRefreshSession}
               disabled={refreshing}
@@ -108,7 +133,7 @@ export function DashboardOverview() {
             </Button>
           </div>
         </div>
-      </Card>
+      </div>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <KpiCard
@@ -153,7 +178,7 @@ export function DashboardOverview() {
                 Módulos habilitados
               </h2>
             </div>
-            <Badge variant="primary" className="px-2 py-0.5 text-[11px]">
+            <Badge variant="primary" size="sm">
               {quickLinks.length} activos
             </Badge>
           </div>
@@ -165,17 +190,31 @@ export function DashboardOverview() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="group flex items-start justify-between gap-3 rounded-ui border border-line bg-surface p-4 transition hover:border-primary hover:bg-primary-soft/30"
+                    className={cardStyles({
+                      tone: "default",
+                      padding: "sm",
+                      interactive: true,
+                      className:
+                        "group flex items-start justify-between gap-3 shadow-none",
+                    })}
                   >
                     <div className="flex min-w-0 items-start gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ui border border-primary-line bg-primary-soft text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">
+                      <span
+                        aria-hidden="true"
+                        className={iconBoxStyles({
+                          tone: "primary",
+                          size: "lg",
+                          className:
+                            "transition-colors duration-150 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground",
+                        })}
+                      >
                         <PackageIcon className="h-5 w-5" />
                       </span>
                       <div className="min-w-0">
                         <p className="text-[11px] font-semibold tracking-wider text-accent-strong uppercase">
                           {item.eyebrow}
                         </p>
-                        <h3 className="mt-0.5 font-display text-xl text-foreground transition group-hover:text-primary">
+                        <h3 className="mt-0.5 font-sans text-base font-bold text-foreground transition-colors duration-150 group-hover:text-primary">
                           {item.title}
                         </h3>
                         <p className="mt-1 text-xs leading-5 text-muted">
@@ -183,7 +222,7 @@ export function DashboardOverview() {
                         </p>
                       </div>
                     </div>
-                    <ArrowRightIcon className="mt-1 h-4 w-4 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-primary" />
+                    <ArrowRightIcon className="mt-1 h-4 w-4 shrink-0 text-muted transition-[transform,color] duration-150 ease-[var(--ease-out-ui)] group-hover:translate-x-0.5 group-hover:text-primary" />
                   </Link>
                 ))}
               </div>
@@ -209,7 +248,7 @@ export function DashboardOverview() {
             {canReadCatalog ? (
               <Link
                 href="/catalog"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary-strong"
+                className="inline-flex items-center gap-1 rounded-ui px-2 py-1 text-xs font-semibold text-primary transition-colors duration-150 hover:bg-primary-soft/60 hover:text-primary-strong"
               >
                 Ver todo
                 <ArrowRightIcon className="h-3.5 w-3.5" />
@@ -254,6 +293,9 @@ export function DashboardOverview() {
                   product.pricing?.currency ??
                   product.inventory?.currency ??
                   "";
+                const primaryImage =
+                  product.images.find((image) => image.isPrimary) ??
+                  product.images[0];
 
                 const stockBadge =
                   health === "out"
@@ -261,7 +303,7 @@ export function DashboardOverview() {
                     : health === "low"
                       ? {
                           label: `${stock} u. bajo`,
-                          variant: "primary" as const,
+                          variant: "accent" as const,
                         }
                       : stock !== null
                         ? { label: `${stock} u.`, variant: "success" as const }
@@ -270,11 +312,27 @@ export function DashboardOverview() {
                 return (
                   <div
                     key={product.id}
-                    className="flex flex-col gap-2.5 px-4 py-3.5 transition hover:bg-primary-soft/30 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                    className="flex flex-col gap-2.5 px-4 py-3.5 transition-colors duration-150 hover:bg-primary-soft/30 sm:flex-row sm:items-center sm:justify-between sm:px-5"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ui border border-primary-line bg-primary-soft text-primary">
-                        <PackageIcon className="h-4 w-4" />
+                      <span
+                        aria-hidden="true"
+                        className={iconBoxStyles({
+                          tone: "primary",
+                          size: "lg",
+                          className: "overflow-hidden",
+                        })}
+                      >
+                        {primaryImage ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={primaryImage.url}
+                            alt={primaryImage.altText ?? product.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <PackageIcon className="h-4 w-4" />
+                        )}
                       </span>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-foreground">
@@ -286,17 +344,14 @@ export function DashboardOverview() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 sm:justify-end">
+                    <div className="flex items-center justify-between gap-3 tabular-nums sm:justify-end">
                       <ProductPrice
                         price={price}
                         currency={currency}
                         basePrice={product.pricing?.basePrice}
                         discountAmount={product.pricing?.discountAmount}
                       />
-                      <Badge
-                        variant={stockBadge.variant}
-                        className="shrink-0 px-2 py-0.5 text-[11px]"
-                      >
+                      <Badge variant={stockBadge.variant} size="sm">
                         {stockBadge.label}
                       </Badge>
                     </div>

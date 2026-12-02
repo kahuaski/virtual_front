@@ -3,9 +3,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
-import { Card } from "@/components/atoms/card";
 import {
-  BellIcon,
   LayoutGridIcon,
   LogOutIcon,
   MenuIcon,
@@ -21,6 +19,7 @@ import {
   dashboardNavSectionLabels,
   type DashboardNavIcon,
 } from "@/lib/navigation/dashboard-navigation";
+import { iconBoxStyles, surfacePanelStyles } from "@/lib/ui/variants";
 
 const navIcons: Record<DashboardNavIcon, React.ReactNode> = {
   dashboard: <LayoutGridIcon className="h-4 w-4" />,
@@ -45,8 +44,8 @@ export function DashboardNavbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-line bg-surface">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur-xs">
+        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
             <Button
               variant="outline"
@@ -67,11 +66,15 @@ export function DashboardNavbar() {
             <Link
               href="/dashboard"
               aria-label="Ir al dashboard"
-              className="flex min-w-0 items-center gap-2"
+              className="flex min-w-0 items-center gap-2 rounded-ui transition-opacity duration-150 hover:opacity-85 lg:hidden"
             >
               <span
                 aria-hidden="true"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-ui bg-primary text-xs font-bold text-primary-foreground"
+                className={iconBoxStyles({
+                  tone: "solid-primary",
+                  size: "sm",
+                  className: "text-xs font-bold",
+                })}
               >
                 LL
               </span>
@@ -81,33 +84,28 @@ export function DashboardNavbar() {
             </Link>
             <Badge
               variant="primary"
-              className="hidden shrink-0 font-medium sm:inline-flex"
+              size="sm"
+              className="hidden shrink-0 font-medium sm:inline-flex lg:hidden"
             >
               Admin
             </Badge>
-          </div>
 
-          <div className="hidden items-center gap-3 lg:flex">
-            <div className="flex items-center gap-2 rounded-ui border border-line bg-surface px-3 py-1.5 text-xs font-medium text-foreground">
-              <span
-                aria-hidden="true"
-                className="h-2 w-2 rounded-full bg-success"
-              />
-              <span>API /api/v0</span>
-            </div>
-            <div className="flex items-center gap-1.5 rounded-ui border border-line bg-surface px-3 py-1.5 text-xs font-medium text-muted">
-              <RefreshIcon className="h-3.5 w-3.5 text-primary" />
-              <span>{authStatusLabels[status]}</span>
+            <div className="hidden items-center gap-2 lg:flex">
+              <div className="flex items-center gap-2 rounded-ui border border-line bg-surface px-3 py-1.5 text-xs font-medium text-foreground">
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full bg-success"
+                />
+                <span>API /api/v0</span>
+              </div>
+              <div className="flex items-center gap-1.5 rounded-ui border border-line bg-surface px-3 py-1.5 text-xs font-medium text-muted">
+                <RefreshIcon className="h-3.5 w-3.5 text-primary" />
+                <span>{authStatusLabels[status]}</span>
+              </div>
             </div>
           </div>
 
           <div className="flex min-w-0 items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-ui border border-line bg-surface text-muted sm:flex"
-            >
-              <BellIcon className="h-4 w-4" />
-            </span>
             <div className="hidden min-w-0 text-right sm:block">
               <p className="truncate text-sm font-semibold text-foreground">
                 {user?.email ?? "Sesión"}
@@ -116,7 +114,11 @@ export function DashboardNavbar() {
             </div>
             <span
               aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ui border border-primary-line bg-primary-soft text-sm font-bold text-primary-strong"
+              className={iconBoxStyles({
+                tone: "primary",
+                size: "md",
+                className: "text-sm font-bold text-primary-strong",
+              })}
             >
               {userInitial}
             </span>
@@ -133,24 +135,28 @@ export function DashboardNavbar() {
             type="button"
             aria-label="Cerrar menú lateral"
             onClick={closeMobileMenu}
-            className="fixed inset-0 bg-foreground/30 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-foreground/40 backdrop-blur-[1px]"
           />
 
-          <div className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-line bg-surface shadow-low">
-            <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
+          <div className="relative z-10 flex h-dvh w-72 max-w-[85vw] flex-col border-r border-line bg-surface shadow-low">
+            <div className="flex items-center justify-between bg-foreground px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 text-primary-foreground">
               <div className="flex items-center gap-2">
                 <span
                   aria-hidden="true"
-                  className="flex h-8 w-8 items-center justify-center rounded-ui bg-primary text-xs font-bold text-primary-foreground"
+                  className={iconBoxStyles({
+                    tone: "solid-primary",
+                    size: "sm",
+                    className: "text-xs font-bold",
+                  })}
                 >
                   LL
                 </span>
-                <span className="font-display text-lg text-foreground">
+                <span className="font-display text-lg text-primary-foreground">
                   Llmatiba
                 </span>
               </div>
               <Button
-                variant="outline"
+                variant="inverse"
                 size="icon"
                 onClick={closeMobileMenu}
                 aria-label="Cerrar menú"
@@ -160,34 +166,41 @@ export function DashboardNavbar() {
             </div>
 
             <div className="border-b border-line p-4">
-              <Card padding="none" className="p-3">
-                <div className="flex items-center gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ui bg-primary text-xs font-bold text-primary-foreground"
-                  >
-                    {userInitial}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-foreground">
-                      {tenantTitle}
-                    </p>
-                    <p className="truncate text-xs text-muted">
-                      {user?.role ?? "Admin"} · {permissions.length} permisos
-                    </p>
-                  </div>
+              <div
+                className={surfacePanelStyles({
+                  tone: "tinted",
+                  className: "flex items-center gap-3 p-3",
+                })}
+              >
+                <span
+                  aria-hidden="true"
+                  className={iconBoxStyles({
+                    tone: "solid-primary",
+                    size: "md",
+                    className: "text-xs font-bold",
+                  })}
+                >
+                  {userInitial}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {tenantTitle}
+                  </p>
+                  <p className="truncate text-xs text-muted">
+                    {user?.role ?? "Admin"} · {permissions.length} permisos
+                  </p>
                 </div>
-              </Card>
+              </div>
             </div>
 
-            <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-4">
+            <div className="flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <div>
                 <p className="px-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
                   {dashboardNavSectionLabels.operations}
                 </p>
                 <nav
                   aria-label="Navegación principal móvil"
-                  className="mt-2 flex flex-col gap-1.5"
+                  className="mt-2 flex flex-col gap-1"
                 >
                   {items.map((item) => (
                     <div key={item.href} onClick={closeMobileMenu}>

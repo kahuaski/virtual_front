@@ -1,3 +1,5 @@
+import { cn } from "@/lib/ui/cn";
+
 export type StockHealth = "optimal" | "low" | "out" | "none";
 
 export function getStockHealth(stock: number | null): StockHealth {
@@ -62,14 +64,17 @@ export function StockBar({ stock, kind }: StockBarProps) {
   return (
     <div className="w-full min-w-0 md:min-w-[160px]">
       <div className="flex items-baseline justify-between gap-2">
-        <span className={`text-sm font-bold ${meta.countClass}`}>
+        <span className={cn("text-sm font-bold tabular-nums", meta.countClass)}>
           {stock !== null ? `${stock} u.` : "—"}
         </span>
         <span className="text-[11px] font-medium text-muted">{meta.label}</span>
       </div>
       <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-ui bg-line">
         <div
-          className={`h-full rounded-ui transition-all ${meta.barClass}`}
+          className={cn(
+            "h-full rounded-ui transition-[width] duration-200 ease-[var(--ease-out-ui)]",
+            meta.barClass,
+          )}
           style={{ width: `${barWidth}%` }}
         />
       </div>

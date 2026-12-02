@@ -5,9 +5,12 @@ import { Button, ButtonLink } from "@/components/atoms/button";
 import { Card } from "@/components/atoms/card";
 import { ArrowLeftIcon, PackageIcon, PlusIcon } from "@/components/atoms/icons";
 import { Label } from "@/components/atoms/label";
+import { Select } from "@/components/atoms/select";
+import { Textarea } from "@/components/atoms/textarea";
 import { FormField } from "@/components/molecules/form-field";
 import { ProductImageUploader } from "@/components/molecules/product-image-uploader";
 import { useCreateProductForm } from "@/hooks/catalog/use-create-product-form";
+import { iconBoxStyles } from "@/lib/ui/variants";
 
 export function CreateProductForm() {
   const {
@@ -65,10 +68,7 @@ export function CreateProductForm() {
           </p>
         </div>
 
-        <Badge
-          variant="primary"
-          className="self-start bg-primary-soft sm:self-center"
-        >
+        <Badge variant="primary" className="self-start sm:self-center">
           POST /api/v0/products
         </Badge>
       </div>
@@ -77,21 +77,23 @@ export function CreateProductForm() {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-7">
             <Card padding="none" className="overflow-hidden">
-              <div className="h-1 bg-primary" />
-              <div className="space-y-4 p-4 sm:p-6">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-ui border border-primary-line bg-primary-soft text-primary">
-                    <PackageIcon className="h-4 w-4" />
-                  </span>
-                  <h2 className="font-display text-xl text-foreground">
-                    Información general
-                  </h2>
-                </div>
+              <div className="flex items-center gap-2.5 border-b border-line bg-primary-soft/25 px-4 py-3.5 sm:px-6">
+                <span
+                  aria-hidden="true"
+                  className={iconBoxStyles({ tone: "primary", size: "sm" })}
+                >
+                  <PackageIcon className="h-4 w-4" />
+                </span>
+                <h2 className="font-display text-xl text-foreground">
+                  Información general
+                </h2>
+              </div>
 
+              <div className="space-y-4 p-4 sm:p-6">
                 {isSuperAdmin ? (
                   <div>
                     <Label htmlFor="tenantId">Tenant destino</Label>
-                    <select
+                    <Select
                       id="tenantId"
                       name="tenantId"
                       value={selectedTenantId}
@@ -103,7 +105,7 @@ export function CreateProductForm() {
                         errors.tenantId ? "tenantId-error" : undefined
                       }
                       disabled={loadingTenants || isSubmitting}
-                      className="mt-2 w-full rounded-ui border border-primary-line bg-surface px-3 py-2 text-sm text-foreground transition outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 aria-[invalid=true]:border-danger"
+                      className="mt-2"
                     >
                       <option value="">
                         {loadingTenants
@@ -115,7 +117,7 @@ export function CreateProductForm() {
                           {tenant.name} ({tenant.slug})
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     {selectedTenantId ? (
                       <p className="mt-1.5 font-mono text-[11px] text-primary-strong">
                         Tenant ID: {selectedTenantId}
@@ -144,7 +146,7 @@ export function CreateProductForm() {
 
                 <div>
                   <Label htmlFor="description">Descripción</Label>
-                  <textarea
+                  <Textarea
                     id="description"
                     rows={4}
                     disabled={isSubmitting}
@@ -153,7 +155,7 @@ export function CreateProductForm() {
                     aria-describedby={
                       errors.description ? "description-error" : undefined
                     }
-                    className="mt-2 w-full rounded-ui border border-primary-line bg-surface px-3 py-2 text-sm text-foreground transition outline-none placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/30 aria-[invalid=true]:border-danger aria-[invalid=true]:focus:border-danger aria-[invalid=true]:focus:ring-danger/30"
+                    className="mt-2"
                     {...register("description")}
                   />
                   {errors.description?.message ? (
@@ -168,10 +170,10 @@ export function CreateProductForm() {
 
                 <div>
                   <Label htmlFor="kind">Modelo comercial</Label>
-                  <select
+                  <Select
                     id="kind"
                     disabled={isSubmitting}
-                    className="mt-2 w-full rounded-ui border border-primary-line bg-surface px-3 py-2 text-sm text-foreground transition outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
+                    className="mt-2"
                     {...register("kind")}
                   >
                     <option value="STOCK">
@@ -180,7 +182,7 @@ export function CreateProductForm() {
                     <option value="UNIQUE">
                       UNIQUE — Piezas únicas / seriadas
                     </option>
-                  </select>
+                  </Select>
                   <p className="mt-1.5 text-xs text-muted">
                     {productKind === "UNIQUE"
                       ? "Las unidades individuales se gestionan después de crear el producto."
@@ -211,23 +213,22 @@ export function CreateProductForm() {
 
           <div className="space-y-5 lg:col-span-5">
             <Card padding="none" className="overflow-hidden">
-              <div className="h-1 bg-accent" />
-              <div className="space-y-4 p-4 sm:p-6">
-                <div>
-                  <h2 className="font-display text-xl text-foreground">
-                    Inventario inicial
-                  </h2>
-                  <p className="mt-1 text-xs text-muted">
-                    Define precio unitario, moneda y stock inicial. Los
-                    descuentos los calcula la API.
-                  </p>
-                </div>
+              <div className="border-b border-line bg-accent-soft/45 px-4 py-3.5 sm:px-6">
+                <h2 className="font-display text-xl text-foreground">
+                  Inventario inicial
+                </h2>
+                <p className="mt-0.5 text-xs text-muted">
+                  Define precio unitario, moneda y stock inicial. Los descuentos
+                  los calcula la API.
+                </p>
+              </div>
 
-                <label className="flex cursor-pointer items-center gap-2.5 rounded-ui border border-line bg-surface p-3 text-sm font-medium text-foreground">
+              <div className="space-y-4 p-4 sm:p-6">
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-ui border border-line bg-surface p-3 text-sm font-medium text-foreground transition-colors duration-150 hover:border-primary-line">
                   <input
                     type="checkbox"
                     disabled={isSubmitting}
-                    className="h-4 w-4 shrink-0 rounded-ui border-line accent-primary"
+                    className="h-4 w-4 shrink-0 cursor-pointer rounded-ui border-line accent-primary"
                     {...register("includeInventory")}
                   />
                   <span>Incluir inventario inicial al crear</span>
@@ -285,11 +286,11 @@ export function CreateProductForm() {
                 Publicación
               </h2>
 
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-ui border border-line bg-surface p-3 text-sm text-foreground">
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-ui border border-line bg-surface p-3 text-sm text-foreground transition-colors duration-150 hover:border-primary-line">
                 <input
                   type="checkbox"
                   disabled={isSubmitting}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded-ui border-line accent-primary"
+                  className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded-ui border-line accent-primary"
                   {...register("isActive")}
                 />
                 <span>

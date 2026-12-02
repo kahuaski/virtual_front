@@ -7,6 +7,7 @@ import { ShieldIcon } from "@/components/atoms/icons";
 import { MetaItem } from "@/components/molecules/meta-item";
 import { StatusBadge } from "@/components/molecules/status-badge";
 import { useAuthStatus } from "@/hooks/auth/use-auth-status";
+import { iconBoxStyles } from "@/lib/ui/variants";
 
 export function AuthStatusCard() {
   const {
@@ -21,20 +22,21 @@ export function AuthStatusCard() {
 
   return (
     <Card as="section" padding="none" className="overflow-hidden">
-      <div className="h-1 bg-primary" />
-      <div className="p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-ui border border-primary-line bg-primary-soft text-primary">
-              <ShieldIcon className="h-4 w-4" />
-            </span>
-            <h2 className="font-display text-2xl text-foreground">
-              Estado de sesión
-            </h2>
-          </div>
-          <StatusBadge status={status} />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-primary-soft/25 px-4 py-3.5 sm:px-6">
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className={iconBoxStyles({ tone: "primary", size: "sm" })}
+          >
+            <ShieldIcon className="h-4 w-4" />
+          </span>
+          <h2 className="font-display text-2xl text-foreground">
+            Estado de sesión
+          </h2>
         </div>
-
+        <StatusBadge status={status} />
+      </div>
+      <div className="p-4 sm:p-6">
         {user ? (
           <dl className="mt-5 grid gap-4 rounded-ui border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
             <MetaItem label="Email" value={user.email} truncate />

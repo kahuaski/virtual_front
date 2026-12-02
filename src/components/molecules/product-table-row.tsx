@@ -2,6 +2,7 @@ import { Badge } from "@/components/atoms/badge";
 import { PackageIcon } from "@/components/atoms/icons";
 import { ProductPrice } from "@/components/molecules/product-price";
 import { getStockHealth, StockBar } from "@/components/molecules/stock-bar";
+import { cn } from "@/lib/ui/cn";
 import type { Product } from "@/types/api";
 
 export interface ProductTableRowProps {
@@ -29,18 +30,23 @@ export function ProductTableRow({
     : stockHealth === "out"
       ? { label: "Sin stock", variant: "danger" as const }
       : stockHealth === "low"
-        ? { label: "Últimas u.", variant: "primary" as const }
+        ? { label: "Últimas u.", variant: "accent" as const }
         : { label: "Disponible", variant: "success" as const };
 
   return (
-    <tr className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-3 border-b border-line bg-surface p-4 transition last:border-b-0 md:table-row md:p-0 md:hover:bg-primary-soft/40">
+    <tr
+      className={cn(
+        "grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-3 border-b border-line p-4 transition-colors duration-150 ease-[var(--ease-out-ui)] last:border-b-0 md:table-row md:p-0 md:hover:bg-primary-soft/35",
+        selected ? "bg-primary-soft/30" : "bg-surface",
+      )}
+    >
       <td className="block pt-1 md:table-cell md:w-12 md:px-5 md:py-4 md:align-middle">
         <input
           type="checkbox"
           checked={selected}
           onChange={() => onToggleSelect(product.id)}
           aria-label={`Seleccionar ${product.name}`}
-          className="h-4 w-4 rounded-ui border-line accent-primary"
+          className="h-4 w-4 cursor-pointer rounded-ui border-line accent-primary"
         />
       </td>
 
@@ -76,7 +82,7 @@ export function ProductTableRow({
         </div>
       </td>
 
-      <td className="col-span-2 block border-t border-line pt-3 md:table-cell md:border-t-0 md:px-4 md:py-4 md:align-middle">
+      <td className="col-span-2 block border-t border-line pt-3 tabular-nums md:table-cell md:border-t-0 md:px-4 md:py-4 md:align-middle">
         <p className="mb-1 text-[10px] font-semibold tracking-wider text-muted uppercase md:hidden">
           Precio
         </p>
@@ -99,7 +105,9 @@ export function ProductTableRow({
         <span className="text-[10px] font-semibold tracking-wider text-muted uppercase md:hidden">
           Disponibilidad
         </span>
-        <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
+        <Badge variant={statusBadge.variant} size="sm">
+          {statusBadge.label}
+        </Badge>
       </td>
     </tr>
   );

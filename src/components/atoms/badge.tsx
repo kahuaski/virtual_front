@@ -1,27 +1,24 @@
 import type { ComponentPropsWithoutRef } from "react";
+import {
+  badgeStyles,
+  type BadgeSize,
+  type BadgeVariant,
+} from "@/lib/ui/variants";
 
-export type BadgeVariant = "neutral" | "primary" | "success" | "danger";
-
-const variantClasses: Record<BadgeVariant, string> = {
-  neutral: "border-line text-muted",
-  primary: "border-primary-line text-primary-strong",
-  success: "border-success text-success",
-  danger: "border-danger text-danger",
-};
+export type { BadgeSize, BadgeVariant };
 
 export interface BadgeProps extends ComponentPropsWithoutRef<"span"> {
   variant?: BadgeVariant;
+  size?: BadgeSize;
 }
 
 export function Badge({
   variant = "neutral",
-  className = "",
+  size = "md",
+  className,
   ...props
 }: BadgeProps) {
   return (
-    <span
-      className={`inline-flex items-center rounded-ui border bg-surface px-2.5 py-1 text-xs font-semibold ${variantClasses[variant]} ${className}`.trim()}
-      {...props}
-    />
+    <span className={badgeStyles({ variant, size, className })} {...props} />
   );
 }

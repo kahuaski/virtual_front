@@ -15,6 +15,7 @@ import type {
   ProductImageDraft,
   UploadProgress,
 } from "@/hooks/catalog/use-create-product-form";
+import { iconBoxStyles } from "@/lib/ui/variants";
 
 export interface ProductImageUploaderProps {
   drafts: ProductImageDraft[];
@@ -82,7 +83,13 @@ export function ProductImageUploader({
           className="sr-only"
         />
 
-        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-ui border border-primary-line bg-surface text-primary">
+        <div
+          className={iconBoxStyles({
+            tone: "primary",
+            size: "lg",
+            className: "mx-auto bg-surface",
+          })}
+        >
           {uploading ? (
             <Spinner size="sm" />
           ) : (
@@ -196,16 +203,13 @@ export function ProductImageUploader({
                         )}
 
                         {isUploaded ? (
-                          <Badge
-                            variant="success"
-                            className="px-2 py-0.5 text-[11px]"
-                          >
+                          <Badge variant="success" size="sm">
                             Subida
                           </Badge>
                         ) : (
-                          <span className="inline-flex items-center rounded-ui border border-accent-line bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-strong">
+                          <Badge variant="accent" size="sm">
                             Pendiente
-                          </span>
+                          </Badge>
                         )}
                       </div>
 

@@ -28,7 +28,7 @@ export function GlobalAlert() {
 
   return (
     <div
-      className="fixed inset-x-3 top-3 z-[60] flex flex-col gap-3 sm:inset-x-auto sm:top-4 sm:right-4 sm:w-full sm:max-w-sm"
+      className="fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[60] flex flex-col gap-3 sm:inset-x-auto sm:top-4 sm:right-4 sm:w-full sm:max-w-sm"
       aria-live="polite"
     >
       {alerts.map((alert) => (

@@ -1,21 +1,12 @@
-export type SpinnerSize = "sm" | "md" | "lg";
+import { spinnerStyles, type SpinnerSize } from "@/lib/ui/variants";
 
-const sizeClasses: Record<SpinnerSize, string> = {
-  sm: "h-4 w-4",
-  md: "h-8 w-8",
-  lg: "h-10 w-10",
-};
+export type { SpinnerSize };
 
 export interface SpinnerProps {
   size?: SpinnerSize;
   className?: string;
 }
 
-export function Spinner({ size = "md", className = "" }: SpinnerProps) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`inline-block animate-spin rounded-full border-2 border-primary-line border-t-primary ${sizeClasses[size]} ${className}`.trim()}
-    />
-  );
+export function Spinner({ size = "md", className }: SpinnerProps) {
+  return <span aria-hidden="true" className={spinnerStyles(size, className)} />;
 }

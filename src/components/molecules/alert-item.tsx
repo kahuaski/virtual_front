@@ -1,3 +1,4 @@
+import { Button } from "@/components/atoms/button";
 import { Card, type CardTone } from "@/components/atoms/card";
 import type { AlertVariant, UiAlert } from "@/store/alert-store";
 
@@ -26,8 +27,8 @@ export function AlertItem({ alert, onDismiss }: AlertItemProps) {
       padding="sm"
       className={variantTextClasses[alert.variant]}
     >
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <p className="text-sm font-semibold">
             {alert.title ?? (alert.variant === "error" ? "Error" : "Aviso")}
           </p>
@@ -40,14 +41,15 @@ export function AlertItem({ alert, onDismiss }: AlertItemProps) {
             </ul>
           ) : null}
         </div>
-        <button
-          type="button"
-          className="text-xs font-semibold tracking-wide uppercase opacity-70 hover:opacity-100"
+        <Button
+          variant="ghost"
+          size="sm"
+          className="shrink-0 px-2 py-1 text-[11px] uppercase"
           onClick={() => onDismiss(alert.id)}
           aria-label="Cerrar alerta"
         >
           Cerrar
-        </button>
+        </Button>
       </div>
     </Card>
   );

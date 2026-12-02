@@ -1,12 +1,18 @@
 import type { ComponentPropsWithoutRef } from "react";
+import { labelStyles, type LabelSize, type LabelTone } from "@/lib/ui/variants";
 
-export type LabelProps = ComponentPropsWithoutRef<"label">;
+export interface LabelProps extends ComponentPropsWithoutRef<"label"> {
+  tone?: LabelTone;
+  size?: LabelSize;
+}
 
-export function Label({ className = "", ...props }: LabelProps) {
+export function Label({
+  tone = "primary",
+  size = "sm",
+  className,
+  ...props
+}: LabelProps) {
   return (
-    <label
-      className={`block text-xs font-semibold tracking-wide text-primary-strong uppercase ${className}`.trim()}
-      {...props}
-    />
+    <label className={labelStyles({ tone, size, className })} {...props} />
   );
 }
