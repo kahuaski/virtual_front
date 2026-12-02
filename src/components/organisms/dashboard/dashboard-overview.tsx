@@ -7,23 +7,40 @@ import { Card } from "@/components/atoms/card";
 import {
   AlertTriangleIcon,
   ArrowRightIcon,
+  ArrowUpDownIcon,
+  BarChartIcon,
   BuildingIcon,
   CheckCircleIcon,
+  ClipboardListIcon,
+  KeyIcon,
   PackageIcon,
   RefreshIcon,
   ShieldIcon,
   SparklesIcon,
+  UsersIcon,
 } from "@/components/atoms/icons";
 import { KpiCard } from "@/components/molecules/kpi-card";
 import { ProductPrice } from "@/components/molecules/product-price";
 import { authStatusLabels } from "@/components/molecules/status-badge";
 import { getStockHealth } from "@/components/molecules/stock-bar";
-import { useDashboardOverview } from "@/hooks/dashboard/use-dashboard-overview";
+import {
+  useDashboardOverview,
+  type DashboardQuickLink,
+} from "@/hooks/dashboard/use-dashboard-overview";
 import {
   cardStyles,
   iconBoxStyles,
   surfacePanelStyles,
 } from "@/lib/ui/variants";
+
+const quickLinkIcons: Record<DashboardQuickLink["icon"], React.ReactNode> = {
+  catalog: <PackageIcon className="h-5 w-5" />,
+  inventory: <ArrowUpDownIcon className="h-5 w-5" />,
+  orders: <ClipboardListIcon className="h-5 w-5" />,
+  reports: <BarChartIcon className="h-5 w-5" />,
+  users: <UsersIcon className="h-5 w-5" />,
+  roles: <KeyIcon className="h-5 w-5" />,
+};
 
 export function DashboardOverview() {
   const {
@@ -208,7 +225,7 @@ export function DashboardOverview() {
                             "transition-colors duration-150 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground",
                         })}
                       >
-                        <PackageIcon className="h-5 w-5" />
+                        {quickLinkIcons[item.icon]}
                       </span>
                       <div className="min-w-0">
                         <p className="text-[11px] font-semibold tracking-wider text-accent-strong uppercase">

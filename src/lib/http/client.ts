@@ -19,7 +19,7 @@ export interface RequestOptions {
   skipRefresh?: boolean;
 }
 
-type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
+type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export const LOCAL_API_BASE_URL = "http://localhost:3000/api/v0";
 export const PRODUCTION_API_BASE_URL =
@@ -229,6 +229,9 @@ export const http = {
   },
   post<T>(path: string, options?: RequestOptions): Promise<T> {
     return request<T>("POST", path, options);
+  },
+  put<T>(path: string, options?: RequestOptions): Promise<T> {
+    return request<T>("PUT", path, options);
   },
   patch<T>(path: string, options?: RequestOptions): Promise<T> {
     return request<T>("PATCH", path, options);

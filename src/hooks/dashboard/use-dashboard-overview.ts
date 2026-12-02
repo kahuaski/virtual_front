@@ -5,14 +5,16 @@ import { getStockHealth } from "@/components/molecules/stock-bar";
 import { useAuth } from "@/hooks/auth/use-auth";
 import { reportUnexpectedError } from "@/lib/ui/alerts";
 import { productsService } from "@/services/products.service";
-import type { Permission, Product } from "@/types/api";
+import type { Permission, Product, Role } from "@/types/api";
 
 export interface DashboardQuickLink {
   href: string;
   eyebrow: string;
   title: string;
   description: string;
+  icon: "catalog" | "inventory" | "orders" | "reports" | "users" | "roles";
   requiredPermission?: Permission;
+  allowedRoles?: Role[];
 }
 
 export interface CatalogSnapshot {
@@ -26,11 +28,57 @@ export interface CatalogSnapshot {
 const quickLinksConfig: DashboardQuickLink[] = [
   {
     href: "/catalog",
-    eyebrow: "Catálogo y Stock",
+    eyebrow: "Catálogo",
     title: "Productos y precios",
     description:
-      "Consulta el inventario, ofertas efectivas y disponibilidad calculados por la API.",
+      "Consulta el catálogo, ofertas efectivas y disponibilidad calculados por la API.",
+    icon: "catalog",
     requiredPermission: "catalog:read",
+  },
+  {
+    href: "/inventory",
+    eyebrow: "Inventario",
+    title: "Stock y Kardex",
+    description:
+      "Registra entradas, salidas, límites min/max y revisa el historial de movimientos.",
+    icon: "inventory",
+    requiredPermission: "catalog:read",
+  },
+  {
+    href: "/orders",
+    eyebrow: "Ventas",
+    title: "Órdenes y estados",
+    description:
+      "Gestiona órdenes PENDING, PAID, COMPLETED y notas de venta emitidas.",
+    icon: "orders",
+    requiredPermission: "sales:read",
+  },
+  {
+    href: "/reports",
+    eyebrow: "Analítica",
+    title: "Reportes operativos",
+    description:
+      "Consulta ingresos netos, valoración de stock y Kardex consolidado por tenant.",
+    icon: "reports",
+    requiredPermission: "reports:read",
+  },
+  {
+    href: "/users",
+    eyebrow: "Equipo",
+    title: "Usuarios y accesos",
+    description:
+      "Crea cuentas para tu tenant, lista usuarios activos y reasigna roles asignados.",
+    icon: "users",
+    requiredPermission: "users:read",
+  },
+  {
+    href: "/roles",
+    eyebrow: "Seguridad RBAC",
+    title: "Roles y permisos",
+    description:
+      "Define roles personalizados por tenant y configura su matriz granular de permisos.",
+    icon: "roles",
+    allowedRoles: ["SUPER_ADMIN", "TENANT_ADMIN"],
   },
 ];
 
@@ -118,13 +166,28 @@ export function useDashboardOverview() {
     };
   }, [canReadCatalog, catalogState]);
 
+  const userRole = user?.role ?? null;
+
   const quickLinks = useMemo(
     () =>
-      quickLinksConfig.filter(
-        (item) =>
-          !item.requiredPermission || hasPermission(item.requiredPermission),
-      ),
-    [hasPermission],
+      quickLinksConfig.filter((item) => {
+        if (
+          item.allowedRoles &&
+          (!userRole || !item.allowedRoles.includes(userRole))
+        ) {
+          return false;
+        }
+
+        if (
+          item.requiredPermission &&
+          !hasPermission(item.requiredPermission)
+        ) {
+          return false;
+        }
+
+        return true;
+      }),
+    [hasPermission, userRole],
   );
 
   const handleRefreshSession = useCallback(async () => {

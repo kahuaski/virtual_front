@@ -18,11 +18,15 @@ export function useDashboardNavigation() {
 
   const items = useMemo(
     () =>
-      getAuthorizedNavItems(dashboardNavItems, hasPermission).map((item) => ({
+      getAuthorizedNavItems(
+        dashboardNavItems,
+        hasPermission,
+        user?.role ?? null,
+      ).map((item) => ({
         ...item,
         active: isNavLinkActive(pathname, item.href),
       })),
-    [hasPermission, pathname],
+    [hasPermission, pathname, user?.role],
   );
 
   const openMobileMenu = useCallback(() => setMobileMenuOpen(true), []);

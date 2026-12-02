@@ -12,7 +12,13 @@ export const productsService = {
     params: ListProductsParams = {},
     signal?: AbortSignal,
   ): Promise<Paginated<Product>> {
-    return http.get<Paginated<Product>>("/products", { params, signal });
+    const tenantId = params.tenantId?.trim() || undefined;
+
+    return http.get<Paginated<Product>>("/products", {
+      params,
+      headers: tenantId ? { "x-tenant-id": tenantId } : undefined,
+      signal,
+    });
   },
 
   getById(id: string, signal?: AbortSignal): Promise<Product> {

@@ -4,10 +4,15 @@ import Link from "next/link";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import {
+  ArrowUpDownIcon,
+  BarChartIcon,
+  ClipboardListIcon,
+  KeyIcon,
   LayoutGridIcon,
   LogOutIcon,
   PackageIcon,
   ShieldIcon,
+  UsersIcon,
 } from "@/components/atoms/icons";
 import { NavLink } from "@/components/molecules/nav-link";
 import { useDashboardNavigation } from "@/hooks/dashboard/use-dashboard-navigation";
@@ -20,12 +25,19 @@ import { iconBoxStyles, surfacePanelStyles } from "@/lib/ui/variants";
 const navIcons: Record<DashboardNavIcon, React.ReactNode> = {
   dashboard: <LayoutGridIcon className="h-4 w-4" />,
   catalog: <PackageIcon className="h-4 w-4" />,
+  inventory: <ArrowUpDownIcon className="h-4 w-4" />,
+  orders: <ClipboardListIcon className="h-4 w-4" />,
+  reports: <BarChartIcon className="h-4 w-4" />,
+  users: <UsersIcon className="h-4 w-4" />,
+  roles: <KeyIcon className="h-4 w-4" />,
 };
 
 export function DashboardSidebar() {
   const { items, user, permissions, userInitial, signingOut, handleSignOut } =
     useDashboardNavigation();
 
+  const operationItems = items.filter((item) => item.section === "operations");
+  const adminItems = items.filter((item) => item.section === "administration");
   const tenantTitle = user?.tenantId ?? "Alcance Global";
   const tenantCode = user?.tenantId
     ? `Tenant · ${user.tenantId.slice(0, 8)}`
@@ -93,32 +105,51 @@ export function DashboardSidebar() {
       </div>
 
       <div className="flex flex-1 flex-col gap-6 overflow-y-auto overscroll-contain p-4">
-        <div>
-          <p className="px-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
-            {dashboardNavSectionLabels.operations}
-          </p>
-          <nav
-            aria-label="Navegación principal del panel"
-            className="mt-2.5 flex flex-col gap-1"
-          >
-            {items.map((item) => (
-              <NavLink
-                key={item.href}
-                href={item.href}
-                label={item.label}
-                active={item.active}
-                variant="solid"
-                icon={navIcons[item.icon]}
-              />
-            ))}
-          </nav>
-        </div>
+        <nav
+          aria-label="Navegación principal del panel"
+          className="flex flex-col gap-6"
+        >
+          <div>
+            <p className="px-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
+              {dashboardNavSectionLabels.operations}
+            </p>
+            <div className="mt-2.5 flex flex-col gap-1">
+              {operationItems.map((item) => (
+                <NavLink
+                  key={item.href}
+                  href={item.href}
+                  label={item.label}
+                  active={item.active}
+                  variant="solid"
+                  icon={navIcons[item.icon]}
+                />
+              ))}
+            </div>
+          </div>
+
+          {adminItems.length > 0 ? (
+            <div>
+              <p className="px-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
+                {dashboardNavSectionLabels.administration}
+              </p>
+              <div className="mt-2.5 flex flex-col gap-1">
+                {adminItems.map((item) => (
+                  <NavLink
+                    key={item.href}
+                    href={item.href}
+                    label={item.label}
+                    active={item.active}
+                    variant="solid"
+                    icon={navIcons[item.icon]}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </nav>
 
         <div className="mt-auto border-t border-line pt-4">
-          <p className="px-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
-            {dashboardNavSectionLabels.administration}
-          </p>
-          <div className="mt-2.5 rounded-ui border border-line bg-surface p-3">
+          <div className="rounded-ui border border-line bg-surface p-3">
             <div className="flex items-center gap-2 text-xs font-medium text-foreground">
               <ShieldIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
               <span className="truncate">{user?.email ?? "—"}</span>

@@ -4,8 +4,12 @@ import {
   authService,
   inventoryService,
   offersService,
+  ordersService,
   productImagesService,
   productsService,
+  rbacService,
+  reportsService,
+  saleNotesService,
   services,
   tenantsService,
   usersService,
@@ -15,6 +19,7 @@ vi.mock("@/lib/http/client", () => ({
   http: {
     get: vi.fn(),
     post: vi.fn(),
+    put: vi.fn(),
     patch: vi.fn(),
     delete: vi.fn(),
   },
@@ -28,9 +33,13 @@ describe("services", () => {
   it("expone todos los servicios desde el índice", () => {
     expect(services.auth).toBe(authService);
     expect(services.products).toBe(productsService);
+    expect(services.rbac).toBe(rbacService);
     expect(services.productImages).toBe(productImagesService);
     expect(services.inventory).toBe(inventoryService);
     expect(services.offers).toBe(offersService);
+    expect(services.orders).toBe(ordersService);
+    expect(services.reports).toBe(reportsService);
+    expect(services.saleNotes).toBe(saleNotesService);
     expect(services.tenants).toBe(tenantsService);
     expect(services.users).toBe(usersService);
   });
@@ -74,6 +83,7 @@ describe("services", () => {
 
       expect(http.get).toHaveBeenCalledWith("/products", {
         params: { page: 2, limit: 12 },
+        headers: undefined,
         signal: controller.signal,
       });
     });
@@ -142,15 +152,33 @@ describe("services", () => {
     });
   });
 
-  describe("inventoryService, offersService, tenantsService y usersService", () => {
-    it("construye rutas anidadas correctamente para inventario y ofertas", async () => {
+  describe("inventoryService, offersService, ordersService, reportsService, saleNotesService, tenantsService y usersService", () => {
+    it("construye rutas anidadas correctamente para inventario, movimientos y ofertas", async () => {
       await inventoryService.get("p1");
       await inventoryService.remove("p1");
+      await inventoryService.recordMovement("p1", {
+        tenantId: "t1",
+        quantity: 5,
+        reason: "RESTOCK",
+      });
       await offersService.activate("p1", "o1", "t1");
       await offersService.deactivate("p1", "o1");
 
-      expect(http.get).toHaveBeenCalledWith("/products/p1/inventory");
-      expect(http.delete).toHaveBeenCalledWith("/products/p1/inventory");
+      expect(http.get).toHaveBeenCalledWith("/products/p1/inventory", {
+        params: undefined,
+        headers: undefined,
+      });
+      expect(http.delete).toHaveBeenCalledWith("/products/p1/inventory", {
+        params: undefined,
+        headers: undefined,
+      });
+      expect(http.post).toHaveBeenCalledWith(
+        "/products/p1/inventory/movements",
+        {
+          headers: { "x-tenant-id": "t1" },
+          body: { tenantId: "t1", quantity: 5, reason: "RESTOCK" },
+        },
+      );
       expect(http.post).toHaveBeenCalledWith(
         "/products/p1/offers/o1/activate",
         {
@@ -163,15 +191,126 @@ describe("services", () => {
       );
     });
 
-    it("consulta tenants y usuarios", async () => {
+    it("consulta órdenes, transiciones, reportes y notas de venta con x-tenant-id", async () => {
+      await ordersService.list({ status: "PENDING", tenantId: "t1" });
+      await ordersService.transitionStatus("ord-1", {
+        status: "PAID",
+        tenantId: "t1",
+      });
+      await reportsService.sales({ groupBy: "day", tenantId: "t1" });
+      await reportsService.inventory({ tenantId: "t1" });
+      await reportsService.inventoryMovements({
+        reason: "SALE",
+        tenantId: "t1",
+      });
+      await saleNotesService.issueForOrder("ord-1", { tenantId: "t1" });
+
+      expect(http.get).toHaveBeenCalledWith("/orders", {
+        params: { status: "PENDING", tenantId: "t1" },
+        headers: { "x-tenant-id": "t1" },
+        signal: undefined,
+      });
+      expect(http.patch).toHaveBeenCalledWith("/orders/ord-1/status", {
+        headers: { "x-tenant-id": "t1" },
+        body: { status: "PAID" },
+      });
+      expect(http.get).toHaveBeenCalledWith("/reports/sales", {
+        params: { groupBy: "day", tenantId: "t1" },
+        headers: { "x-tenant-id": "t1" },
+        signal: undefined,
+      });
+      expect(http.get).toHaveBeenCalledWith("/reports/inventory", {
+        params: { tenantId: "t1" },
+        headers: { "x-tenant-id": "t1" },
+        signal: undefined,
+      });
+      expect(http.get).toHaveBeenCalledWith("/reports/inventory-movements", {
+        params: { reason: "SALE", tenantId: "t1" },
+        headers: { "x-tenant-id": "t1" },
+        signal: undefined,
+      });
+      expect(http.post).toHaveBeenCalledWith("/orders/ord-1/sale-note", {
+        headers: { "x-tenant-id": "t1" },
+        body: undefined,
+      });
+    });
+
+    it("consulta tenants, usuarios y creación con roleId opcional", async () => {
       await tenantsService.list({ isActive: true });
       await usersService.list({ page: 1, limit: 10 });
+      await usersService.create({
+        email: " Staff@Llmatiba.com ",
+        password: "Password123!",
+        tenantId: "t1",
+        role: "TENANT_STAFF",
+        roleId: "role-custom-1",
+      });
 
       expect(http.get).toHaveBeenCalledWith("/tenants", {
         params: { isActive: true },
       });
       expect(http.get).toHaveBeenCalledWith("/users", {
         params: { page: 1, limit: 10 },
+        signal: undefined,
+      });
+      expect(http.post).toHaveBeenCalledWith("/users", {
+        headers: { "x-tenant-id": "t1" },
+        body: {
+          email: "staff@llmatiba.com",
+          password: "Password123!",
+          tenantId: "t1",
+          role: "TENANT_STAFF",
+          roleId: "role-custom-1",
+        },
+      });
+    });
+
+    it("opera roles, matriz de permisos (PUT), acciones y asignación de rol a usuario", async () => {
+      await rbacService.listRoles({ tenantId: "t1", status: "ACTIVE" });
+      await rbacService.createRole({
+        tenantId: "t1",
+        code: "BODEGA",
+        name: "Bodega",
+        permissionIds: ["perm-1"],
+      });
+      await rbacService.replaceRolePermissions(
+        "role-1",
+        { permissionIds: ["perm-1", "perm-2"] },
+        "t1",
+      );
+      await rbacService.assignUserRole("u-1", { roleId: "role-1" }, "t1");
+      await rbacService.listPermissions();
+      await rbacService.listActions();
+
+      expect(http.get).toHaveBeenCalledWith("/roles", {
+        params: { tenantId: "t1", status: "ACTIVE" },
+        headers: { "x-tenant-id": "t1" },
+        signal: undefined,
+      });
+      expect(http.post).toHaveBeenCalledWith("/roles", {
+        headers: { "x-tenant-id": "t1" },
+        body: {
+          tenantId: "t1",
+          code: "BODEGA",
+          name: "Bodega",
+          permissionIds: ["perm-1"],
+        },
+      });
+      expect(http.put).toHaveBeenCalledWith("/roles/role-1/permissions", {
+        headers: { "x-tenant-id": "t1" },
+        body: { permissionIds: ["perm-1", "perm-2"] },
+      });
+      expect(http.patch).toHaveBeenCalledWith("/users/u-1/role", {
+        headers: { "x-tenant-id": "t1" },
+        body: { roleId: "role-1" },
+      });
+      expect(http.get).toHaveBeenCalledWith("/permissions", {
+        params: {},
+        signal: undefined,
+      });
+      expect(http.get).toHaveBeenCalledWith("/actions", {
+        params: {},
+        signal: undefined,
       });
     });
   });

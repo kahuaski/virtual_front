@@ -4,12 +4,17 @@ import Link from "next/link";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import {
+  ArrowUpDownIcon,
+  BarChartIcon,
+  ClipboardListIcon,
+  KeyIcon,
   LayoutGridIcon,
   LogOutIcon,
   MenuIcon,
   PackageIcon,
   RefreshIcon,
   ShieldIcon,
+  UsersIcon,
   XIcon,
 } from "@/components/atoms/icons";
 import { NavLink } from "@/components/molecules/nav-link";
@@ -24,6 +29,11 @@ import { iconBoxStyles, surfacePanelStyles } from "@/lib/ui/variants";
 const navIcons: Record<DashboardNavIcon, React.ReactNode> = {
   dashboard: <LayoutGridIcon className="h-4 w-4" />,
   catalog: <PackageIcon className="h-4 w-4" />,
+  inventory: <ArrowUpDownIcon className="h-4 w-4" />,
+  orders: <ClipboardListIcon className="h-4 w-4" />,
+  reports: <BarChartIcon className="h-4 w-4" />,
+  users: <UsersIcon className="h-4 w-4" />,
+  roles: <KeyIcon className="h-4 w-4" />,
 };
 
 export function DashboardNavbar() {

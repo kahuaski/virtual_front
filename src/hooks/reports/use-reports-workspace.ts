@@ -1,0 +1,217 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "@/hooks/auth/use-auth";
+import { reportUnexpectedError } from "@/lib/ui/alerts";
+import { reportsService } from "@/services/reports.service";
+import { tenantsService } from "@/services/tenants.service";
+import type {
+  InventoryMovementReason,
+  InventoryMovementsReportResponse,
+  InventoryReportResponse,
+  SalesReportGroupBy,
+  SalesReportResponse,
+  Tenant,
+} from "@/types/api";
+
+export type ReportsTab = "sales" | "inventory" | "movements";
+
+const PAGE_LIMIT = 15;
+
+export function useReportsWorkspace() {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === "SUPER_ADMIN";
+
+  const [activeTab, setActiveTab] = useState<ReportsTab>("sales");
+  const [tenants, setTenants] = useState<Tenant[]>([]);
+  const [selectedTenantId, setSelectedTenantId] = useState("");
+  const [tenantsLoaded, setTenantsLoaded] = useState(false);
+
+  const [salesGroupBy, setSalesGroupBy] = useState<SalesReportGroupBy>("day");
+  const [movementReasonFilter, setMovementReasonFilter] = useState<
+    "ALL" | InventoryMovementReason
+  >("ALL");
+  const [page, setPage] = useState(1);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [salesReport, setSalesReport] = useState<SalesReportResponse | null>(
+    null,
+  );
+  const [inventoryReport, setInventoryReport] =
+    useState<InventoryReportResponse | null>(null);
+  const [movementsReport, setMovementsReport] =
+    useState<InventoryMovementsReportResponse | null>(null);
+
+  useEffect(() => {
+    if (!isSuperAdmin) {
+      return;
+    }
+
+    let active = true;
+    tenantsService
+      .list({ isActive: true, limit: 100 })
+      .then((response) => {
+        if (!active) {
+          return;
+        }
+        setTenants(response.items);
+        if (response.items.length > 0) {
+          setSelectedTenantId((current) => current || response.items[0].id);
+        }
+      })
+      .catch((caught: unknown) => {
+        reportUnexpectedError(caught);
+      })
+      .finally(() => {
+        if (active) {
+          setTenantsLoaded(true);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isSuperAdmin]);
+
+  const effectiveTenantId = isSuperAdmin
+    ? selectedTenantId || undefined
+    : undefined;
+  const waitingForSuperAdminTenant = isSuperAdmin && !selectedTenantId;
+
+  useEffect(() => {
+    if (waitingForSuperAdminTenant) {
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+
+    const load = async () => {
+      setLoading(true);
+      setError(null);
+
+      try {
+        if (activeTab === "sales") {
+          const data = await reportsService.sales(
+            {
+              page,
+              limit: PAGE_LIMIT,
+              groupBy: salesGroupBy,
+              tenantId: effectiveTenantId,
+            },
+            controller.signal,
+          );
+          if (active) {
+            setSalesReport(data);
+          }
+        } else if (activeTab === "inventory") {
+          const data = await reportsService.inventory(
+            {
+              page,
+              limit: PAGE_LIMIT,
+              tenantId: effectiveTenantId,
+            },
+            controller.signal,
+          );
+          if (active) {
+            setInventoryReport(data);
+          }
+        } else {
+          const data = await reportsService.inventoryMovements(
+            {
+              page,
+              limit: PAGE_LIMIT,
+              reason:
+                movementReasonFilter === "ALL"
+                  ? undefined
+                  : movementReasonFilter,
+              tenantId: effectiveTenantId,
+            },
+            controller.signal,
+          );
+          if (active) {
+            setMovementsReport(data);
+          }
+        }
+      } catch (caught: unknown) {
+        if (caught instanceof Error && caught.name === "AbortError") {
+          return;
+        }
+        reportUnexpectedError(caught);
+        if (active) {
+          setError("No se pudo cargar el reporte solicitado.");
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void load();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [
+    activeTab,
+    effectiveTenantId,
+    movementReasonFilter,
+    page,
+    reloadKey,
+    salesGroupBy,
+    waitingForSuperAdminTenant,
+  ]);
+
+  const changeTab = useCallback((tab: ReportsTab) => {
+    setActiveTab(tab);
+    setPage(1);
+    setError(null);
+  }, []);
+
+  const currentTotal =
+    activeTab === "sales"
+      ? (salesReport?.total ?? 0)
+      : activeTab === "inventory"
+        ? (inventoryReport?.stockItems.total ?? 0)
+        : (movementsReport?.total ?? 0);
+
+  const totalPages = Math.max(1, Math.ceil(currentTotal / PAGE_LIMIT));
+
+  return {
+    isSuperAdmin,
+    tenants,
+    tenantsLoaded,
+    selectedTenantId,
+    setSelectedTenantId: (tenantId: string) => {
+      setSelectedTenantId(tenantId);
+      setPage(1);
+    },
+    waitingForSuperAdminTenant,
+    activeTab,
+    changeTab,
+    salesGroupBy,
+    setSalesGroupBy: (next: SalesReportGroupBy) => {
+      setSalesGroupBy(next);
+      setPage(1);
+    },
+    movementReasonFilter,
+    setMovementReasonFilter: (next: "ALL" | InventoryMovementReason) => {
+      setMovementReasonFilter(next);
+      setPage(1);
+    },
+    loading,
+    error,
+    salesReport,
+    inventoryReport,
+    movementsReport,
+    page,
+    totalPages,
+    refresh: () => setReloadKey((prev) => prev + 1),
+    goToPreviousPage: () => setPage((prev) => Math.max(1, prev - 1)),
+    goToNextPage: () => setPage((prev) => Math.min(totalPages, prev + 1)),
+  };
+}

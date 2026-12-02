@@ -99,7 +99,9 @@ describe("hooks de dashboard", () => {
     expect(catalogItem?.active).toBe(true);
 
     const overview = renderHook(() => useDashboardOverview());
-    expect(overview.result.current.quickLinks).toHaveLength(1);
+    expect(overview.result.current.quickLinks.map((item) => item.href)).toEqual(
+      ["/catalog", "/inventory", "/roles"],
+    );
     await waitFor(() => {
       expect(overview.result.current.catalogSnapshot.total).toBe(8);
       expect(overview.result.current.catalogSnapshot.criticalCount).toBe(1);
