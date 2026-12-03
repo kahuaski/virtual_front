@@ -25,6 +25,7 @@ import {
   type StockFilter,
 } from "@/hooks/catalog/use-product-list";
 import { iconBoxStyles } from "@/lib/ui/variants";
+import type { ProductListSort } from "@/types/api";
 
 export function ProductList() {
   const {
@@ -39,6 +40,9 @@ export function ProductList() {
     search,
     kindFilter,
     stockFilter,
+    featuredOnly,
+    onSaleOnly,
+    sortBy,
     hasActiveFilters,
     selectedIds,
     allSelected,
@@ -47,6 +51,9 @@ export function ProductList() {
     setSearch,
     setKindFilter,
     setStockFilter,
+    setFeaturedOnly,
+    setOnSaleOnly,
+    setSortBy,
     resetFilters,
     filterCriticalStock,
     toggleSelectAll,
@@ -61,16 +68,16 @@ export function ProductList() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <h1 className="font-display text-2xl text-foreground sm:text-3xl lg:text-4xl">
-            Gestión de Productos e Inventario
+            Lista de Productos
           </h1>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <Badge variant="primary" size="md" className="max-w-full">
               <span
                 aria-hidden="true"
-                className="h-2 w-2 shrink-0 rounded-full bg-primary"
+                className="h-2 w-2 shrink-0 rounded-full bg-primary-strong"
               />
               <span className="truncate">
-                Catálogo: {tenantLabel} ({total} productos)
+                Empresa: {tenantLabel} ({total} productos)
               </span>
             </Badge>
           </div>
@@ -238,6 +245,40 @@ export function ProductList() {
               <option value="critical">Críticos (bajo + agotado)</option>
             </Select>
 
+            <Select
+              tone="default"
+              controlSize="sm"
+              value={sortBy}
+              onChange={(event) =>
+                setSortBy(event.target.value as ProductListSort)
+              }
+              aria-label="Ordenar productos"
+              className="font-medium lg:w-auto"
+            >
+              <option value="newest">Más recientes</option>
+              <option value="featured">Destacados</option>
+              <option value="best_selling">Más vendidos</option>
+              <option value="biggest_discount">Mayor descuento</option>
+            </Select>
+
+            <Button
+              variant={featuredOnly ? "primary" : "outline"}
+              size="sm"
+              onClick={() => setFeaturedOnly((prev) => !prev)}
+              aria-pressed={featuredOnly}
+            >
+              Destacados
+            </Button>
+
+            <Button
+              variant={onSaleOnly ? "accent" : "outline"}
+              size="sm"
+              onClick={() => setOnSaleOnly((prev) => !prev)}
+              aria-pressed={onSaleOnly}
+            >
+              En oferta
+            </Button>
+
             <Button
               variant="outline"
               size="sm"
@@ -280,9 +321,7 @@ export function ProductList() {
                 </Badge>
               ) : null}
             </label>
-            <span className="text-[11px] sm:text-xs">
-              API · /api/v0/products
-            </span>
+            <span className="text-[11px] sm:text-xs">Lista actualizada</span>
           </div>
 
           {filteredItems.length === 0 ? (

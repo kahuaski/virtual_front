@@ -21,7 +21,7 @@ const instrumentSerif = Instrument_Serif({
 export const metadata: Metadata = {
   title: "Llmatiba — Panel administrativo",
   description:
-    "Panel administrativo para la gestión de catálogo, inventario, ofertas y operación de Llmatiba.",
+    "Panel administrativo para la gestión de productos, inventario, ofertas y operación de Llmatiba.",
 };
 
 export const viewport: Viewport = {
@@ -29,7 +29,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: "#ffffff",
+  themeColor: "#f2f2f2",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -4,6 +4,9 @@ import type {
   InventoryMovementsReportResponse,
   InventoryReportParams,
   InventoryReportResponse,
+  NotifyPromotionsInsightsResponse,
+  PromotionsInsightsParams,
+  PromotionsInsightsResponse,
   SalesReportParams,
   SalesReportResponse,
 } from "@/types/api";
@@ -46,6 +49,32 @@ export const reportsService = {
         params,
         headers: tenantHeader(params.tenantId),
         signal,
+      },
+    );
+  },
+
+  promotionsInsights(
+    params: PromotionsInsightsParams = {},
+    signal?: AbortSignal,
+  ): Promise<PromotionsInsightsResponse> {
+    return http.get<PromotionsInsightsResponse>(
+      "/reports/promotions-insights",
+      {
+        params,
+        headers: tenantHeader(params.tenantId),
+        signal,
+      },
+    );
+  },
+
+  notifyPromotionsInsights(
+    params: PromotionsInsightsParams = {},
+  ): Promise<NotifyPromotionsInsightsResponse> {
+    return http.post<NotifyPromotionsInsightsResponse>(
+      "/reports/promotions-insights/notify",
+      {
+        params,
+        headers: tenantHeader(params.tenantId),
       },
     );
   },

@@ -10,8 +10,9 @@ import {
   ArrowUpDownIcon,
   BarChartIcon,
   BuildingIcon,
-  CheckCircleIcon,
   ClipboardListIcon,
+  CreditCardIcon,
+  ImageIcon,
   KeyIcon,
   PackageIcon,
   RefreshIcon,
@@ -35,8 +36,10 @@ import {
 
 const quickLinkIcons: Record<DashboardQuickLink["icon"], React.ReactNode> = {
   catalog: <PackageIcon className="h-5 w-5" />,
+  banners: <ImageIcon className="h-5 w-5" />,
   inventory: <ArrowUpDownIcon className="h-5 w-5" />,
   orders: <ClipboardListIcon className="h-5 w-5" />,
+  payments: <CreditCardIcon className="h-5 w-5" />,
   reports: <BarChartIcon className="h-5 w-5" />,
   users: <UsersIcon className="h-5 w-5" />,
   roles: <KeyIcon className="h-5 w-5" />,
@@ -46,7 +49,6 @@ export function DashboardOverview() {
   const {
     user,
     displayName,
-    permissions,
     status,
     canReadCatalog,
     catalogSnapshot,
@@ -55,7 +57,7 @@ export function DashboardOverview() {
     handleRefreshSession,
   } = useDashboardOverview();
 
-  const tenantDisplay = user?.tenantId ?? "Global";
+  const companyDisplay = user?.tenantId ?? "Todas las empresas";
 
   return (
     <section
@@ -70,28 +72,28 @@ export function DashboardOverview() {
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-primary/25 blur-3xl"
+          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-primary/30 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 left-1/3 hidden h-56 w-56 rounded-full bg-accent/15 blur-3xl sm:block"
+          className="pointer-events-none absolute -bottom-24 left-1/3 hidden h-56 w-56 rounded-full bg-primary/15 blur-3xl sm:block"
         />
 
-        <div className="relative flex flex-wrap items-center justify-between gap-2 border-b border-primary-foreground/10 px-4 py-2.5 sm:px-6">
+        <div className="relative flex flex-wrap items-center justify-between gap-2 border-b border-ink-foreground/10 px-4 py-2.5 sm:px-6">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-2 text-xs font-semibold text-primary-foreground">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-ink-foreground">
               <span
                 aria-hidden="true"
-                className="h-2 w-2 rounded-full bg-success"
+                className="h-2 w-2 rounded-full bg-primary"
               />
               Panel administrativo
             </span>
-            <span className="rounded-ui border border-primary-foreground/15 bg-primary-foreground/10 px-2 py-0.5 text-[11px] font-medium text-primary-foreground/85">
+            <span className="rounded-ui border border-ink-foreground/15 bg-ink-foreground/10 px-2 py-0.5 text-[11px] font-medium text-ink-foreground/85">
               {authStatusLabels[status]}
             </span>
           </div>
-          <span className="font-mono text-[11px] text-primary-foreground/65">
-            Alcance: {tenantDisplay}
+          <span className="font-mono text-[11px] text-ink-foreground/65">
+            Empresa: {companyDisplay}
           </span>
         </div>
 
@@ -99,25 +101,25 @@ export function DashboardOverview() {
           <div className="min-w-0">
             <h1
               id="dashboard-resumen"
-              className="font-display text-3xl tracking-tight text-primary-foreground sm:text-4xl"
+              className="font-display text-3xl tracking-tight text-ink-foreground sm:text-4xl"
             >
               Bienvenido, {displayName}
             </h1>
 
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-primary-foreground/70">
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-foreground/75">
               Operando como{" "}
-              <span className="font-semibold text-primary-foreground">
+              <span className="font-semibold text-primary">
                 {user?.role ?? "—"}
               </span>{" "}
               en{" "}
-              <span className="font-semibold text-primary-foreground">
-                {tenantDisplay}
+              <span className="font-semibold text-ink-foreground">
+                {companyDisplay}
               </span>
               {user?.email ? (
                 <>
                   {" "}
                   ·{" "}
-                  <span className="break-all text-primary-foreground/90">
+                  <span className="break-all text-ink-foreground/90">
                     {user.email}
                   </span>
                 </>
@@ -134,7 +136,7 @@ export function DashboardOverview() {
                 className="w-full sm:w-auto"
               >
                 <PackageIcon className="h-4 w-4" />
-                Ir a Catálogo y Stock
+                Ver Productos
                 <ArrowRightIcon className="h-3.5 w-3.5" />
               </ButtonLink>
             ) : null}
@@ -152,24 +154,17 @@ export function DashboardOverview() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         <KpiCard
-          label="Productos catálogo"
+          label="Productos"
           value={canReadCatalog ? catalogSnapshot.total : "—"}
-          badge={canReadCatalog ? "API" : undefined}
           tone="primary"
           icon={<PackageIcon className="h-4 w-4 sm:h-5 sm:w-5" />}
         />
         <KpiCard
-          label="Permisos activos"
-          value={permissions.length}
+          label="Empresa activa"
+          value={companyDisplay}
           tone="success"
-          icon={<CheckCircleIcon className="h-4 w-4 sm:h-5 sm:w-5" />}
-        />
-        <KpiCard
-          label="Tenant activo"
-          value={tenantDisplay}
-          tone="accent"
           icon={<BuildingIcon className="h-4 w-4 sm:h-5 sm:w-5" />}
         />
         <KpiCard
@@ -228,10 +223,10 @@ export function DashboardOverview() {
                         {quickLinkIcons[item.icon]}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-[11px] font-semibold tracking-wider text-accent-strong uppercase">
+                        <p className="text-[11px] font-semibold tracking-wider text-primary-strong uppercase">
                           {item.eyebrow}
                         </p>
-                        <h3 className="mt-0.5 font-sans text-base font-bold text-foreground transition-colors duration-150 group-hover:text-primary">
+                        <h3 className="mt-0.5 font-sans text-base font-bold text-foreground transition-colors duration-150 group-hover:text-primary-strong">
                           {item.title}
                         </h3>
                         <p className="mt-1 text-xs leading-5 text-muted">
@@ -239,7 +234,7 @@ export function DashboardOverview() {
                         </p>
                       </div>
                     </div>
-                    <ArrowRightIcon className="mt-1 h-4 w-4 shrink-0 text-muted transition-[transform,color] duration-150 ease-[var(--ease-out-ui)] group-hover:translate-x-0.5 group-hover:text-primary" />
+                    <ArrowRightIcon className="mt-1 h-4 w-4 shrink-0 text-muted transition-[transform,color] duration-150 ease-[var(--ease-out-ui)] group-hover:translate-x-0.5 group-hover:text-primary-strong" />
                   </Link>
                 ))}
               </div>
@@ -256,16 +251,16 @@ export function DashboardOverview() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3.5 sm:px-5">
             <div>
               <h2 className="font-display text-xl text-foreground">
-                Pulso reciente del catálogo
+                Productos recientes
               </h2>
               <p className="text-xs text-muted">
-                Muestra sincronizada en vivo desde /api/v0/products
+                Últimos productos sincronizados de tu tienda
               </p>
             </div>
             {canReadCatalog ? (
               <Link
                 href="/catalog"
-                className="inline-flex items-center gap-1 rounded-ui px-2 py-1 text-xs font-semibold text-primary transition-colors duration-150 hover:bg-primary-soft/60 hover:text-primary-strong"
+                className="inline-flex items-center gap-1 rounded-ui px-2.5 py-1 text-xs font-semibold text-primary-strong transition-colors duration-150 hover:bg-primary-soft hover:text-foreground"
               >
                 Ver todo
                 <ArrowRightIcon className="h-3.5 w-3.5" />
@@ -293,7 +288,7 @@ export function DashboardOverview() {
             ) : catalogSnapshot.items.length === 0 ? (
               <div className="p-5">
                 <p className="text-sm text-muted">
-                  Aún no hay productos registrados en este catálogo.
+                  Aún no hay productos registrados.
                 </p>
               </div>
             ) : (

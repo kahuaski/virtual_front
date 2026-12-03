@@ -57,7 +57,7 @@ describe("navegación del dashboard", () => {
       within(nav).getByRole("link", { name: /visión general/i }),
     ).toHaveAttribute("aria-current", "page");
     expect(
-      within(nav).queryByRole("link", { name: /catálogo/i }),
+      within(nav).queryByRole("link", { name: /productos/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -75,7 +75,7 @@ describe("navegación del dashboard", () => {
       name: "Navegación principal del panel",
     });
     expect(
-      within(nav).getByRole("link", { name: /catálogo/i }),
+      within(nav).getByRole("link", { name: /productos/i }),
     ).toHaveAttribute("aria-current", "page");
     expect(
       screen.getByRole("button", { name: /cerrar sesión/i }),
@@ -90,7 +90,7 @@ describe("navegación del dashboard", () => {
 
     expect(screen.getByText("ana@example.com")).toBeInTheDocument();
     expect(screen.getByText("TENANT_ADMIN")).toBeInTheDocument();
-    expect(screen.queryByText("Productos y precios")).not.toBeInTheDocument();
+    expect(screen.queryByText("Lista de productos")).not.toBeInTheDocument();
   });
 
   it("muestra el acceso rápido y pulso reciente del catálogo con permiso", async () => {
@@ -113,7 +113,7 @@ describe("navegación del dashboard", () => {
     );
     render(<DashboardOverview />);
 
-    expect(screen.getByText("Productos y precios")).toBeInTheDocument();
+    expect(screen.getByText("Lista de productos")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText("Chaqueta Urbana")).toBeInTheDocument();
       expect(screen.getByText("12")).toBeInTheDocument();

@@ -24,7 +24,7 @@ export default function SignInPage({
   searchParams: SearchParams;
 }) {
   return (
-    <main className="flex min-h-dvh flex-1 items-center justify-center bg-primary-soft/25 px-4 py-6 sm:px-6 sm:py-12 lg:px-8">
+    <main className="flex min-h-dvh flex-1 items-center justify-center bg-background px-4 py-6 sm:px-6 sm:py-12 lg:px-8">
       <AuthCardTemplate
         eyebrow="Panel administrativo"
         title="Ingresa al panel"
@@ -32,7 +32,7 @@ export default function SignInPage({
         footer={
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary transition-colors duration-150 hover:text-primary-strong"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-strong transition-colors duration-150 hover:text-foreground"
           >
             <ArrowLeftIcon className="h-3.5 w-3.5" />
             Volver al inicio

@@ -76,7 +76,7 @@ describe("ProductList", () => {
     render(<ProductList />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      /no se pudo cargar el catálogo/i,
+      /no se pudo cargar la lista de productos/i,
     );
     expect(mockShowGlobalError).toHaveBeenCalledWith(expect.any(Error));
   });
@@ -88,7 +88,7 @@ describe("ProductList", () => {
     render(<ProductList />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      /no se pudo cargar el catálogo/i,
+      /no se pudo cargar la lista de productos/i,
     );
     expect(mockShowGlobalError).not.toHaveBeenCalled();
   });

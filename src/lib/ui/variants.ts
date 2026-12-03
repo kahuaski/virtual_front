@@ -13,20 +13,21 @@ export interface ButtonStyleOptions {
 }
 
 const BUTTON_BASE =
-  "inline-flex select-none touch-manipulation items-center justify-center gap-2 rounded-ui border border-transparent font-sans font-semibold whitespace-nowrap transition-[transform,background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-out-ui)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100";
+  "inline-flex select-none touch-manipulation items-center justify-center gap-2 rounded-ui border border-transparent font-sans font-semibold whitespace-nowrap transition-[transform,background-color,border-color,color,box-shadow] duration-150 ease-[var(--ease-out-ui)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-strong disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary text-primary-foreground shadow-low hover:bg-primary-strong",
+    "bg-primary text-primary-foreground shadow-low hover:bg-primary-hover",
   secondary:
     "border-primary-line bg-surface text-primary-strong shadow-low hover:bg-primary-soft",
-  accent: "bg-accent text-accent-foreground shadow-low hover:bg-accent-strong",
+  accent:
+    "bg-accent text-accent-foreground shadow-low hover:bg-accent-strong hover:text-ink-foreground",
   outline:
-    "border-line bg-surface text-foreground shadow-low hover:border-primary-line hover:bg-primary-soft/40 hover:text-primary-strong",
+    "border-line bg-surface text-foreground shadow-low hover:border-primary-line hover:bg-primary-soft/50 hover:text-primary-strong",
   ghost:
-    "border-transparent bg-transparent text-muted shadow-none hover:bg-primary-soft/60 hover:text-primary-strong",
+    "border-transparent bg-transparent text-muted shadow-none hover:bg-background hover:text-foreground",
   inverse:
-    "border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground shadow-none hover:border-primary-foreground/35 hover:bg-primary-foreground/15 focus-visible:outline-primary-foreground",
+    "border-ink-foreground/20 bg-ink-foreground/10 text-ink-foreground shadow-none hover:border-ink-foreground/35 hover:bg-ink-foreground/15 focus-visible:outline-ink-foreground",
 };
 
 const BUTTON_SIZES: Record<ButtonSize, string> = {
@@ -139,8 +140,8 @@ export interface FieldControlStyleOptions {
 }
 
 const FIELD_CONTROL_TONES: Record<FieldControlTone, string> = {
-  default: "border-line hover:border-primary-line",
-  primary: "border-primary-line hover:border-primary/70",
+  default: "border-line hover:border-muted/50",
+  primary: "border-primary-line hover:border-primary",
 };
 
 const FIELD_CONTROL_SIZES: Record<FieldControlSize, string> = {
@@ -154,7 +155,7 @@ export function fieldControlStyles({
   className,
 }: FieldControlStyleOptions = {}): string {
   return cn(
-    "w-full rounded-ui border bg-surface text-foreground outline-none transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out-ui)] placeholder:text-muted/80 focus:border-primary focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-danger aria-[invalid=true]:focus:border-danger aria-[invalid=true]:focus:ring-danger/25",
+    "w-full rounded-ui border bg-surface text-foreground outline-none transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out-ui)] placeholder:text-muted/75 focus:border-primary-strong focus:ring-2 focus:ring-primary/35 disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-danger aria-[invalid=true]:focus:border-danger aria-[invalid=true]:focus:ring-danger/25",
     FIELD_CONTROL_TONES[tone],
     FIELD_CONTROL_SIZES[size],
     className,
@@ -227,9 +228,9 @@ export function navLinkStyles({
 }: NavLinkStyleOptions): string {
   const stateClasses = active
     ? variant === "solid"
-      ? "border-primary bg-primary text-primary-foreground shadow-low"
-      : "border-primary-line bg-primary-soft text-primary-strong"
-    : "border-transparent text-muted hover:border-line hover:bg-primary-soft/50 hover:text-foreground";
+      ? "border-primary bg-primary font-semibold text-primary-foreground shadow-low"
+      : "border-primary-line bg-primary-soft font-semibold text-primary-strong"
+    : "border-transparent text-muted hover:border-line hover:bg-background hover:text-foreground";
 
   return cn(
     "flex min-h-10 select-none touch-manipulation items-center justify-between gap-2.5 rounded-ui border px-3 py-2 text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 ease-[var(--ease-out-ui)] active:scale-[0.98]",
@@ -256,14 +257,14 @@ export interface IconBoxStyleOptions {
 }
 
 const ICON_BOX_TONES: Record<IconBoxTone, string> = {
-  primary: "border border-primary-line bg-primary-soft text-primary",
+  primary: "border border-primary-line bg-primary-soft text-primary-strong",
   "solid-primary": "border border-primary bg-primary text-primary-foreground",
   success: "border border-success/30 bg-surface text-success",
   accent: "border border-accent-line bg-accent-soft text-accent-strong",
   danger: "border border-danger/30 bg-surface text-danger",
-  neutral: "border border-line bg-surface text-muted",
+  neutral: "border border-line bg-background text-muted",
   inverse:
-    "border border-primary-foreground/15 bg-primary-foreground/10 text-primary-foreground",
+    "border border-ink-foreground/15 bg-ink-foreground/10 text-ink-foreground",
 };
 
 const ICON_BOX_SIZES: Record<IconBoxSize, string> = {
@@ -293,8 +294,8 @@ export interface SurfacePanelStyleOptions {
 }
 
 const SURFACE_PANEL_TONES: Record<SurfacePanelTone, string> = {
-  ink: "border border-foreground bg-foreground text-primary-foreground shadow-low",
-  tinted: "border border-primary-line/70 bg-primary-soft/35 text-foreground",
+  ink: "border border-foreground bg-foreground text-ink-foreground shadow-low",
+  tinted: "border border-primary-line/80 bg-primary-soft/55 text-foreground",
   surface: "border border-line bg-surface text-foreground shadow-low",
 };
 

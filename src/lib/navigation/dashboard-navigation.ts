@@ -4,8 +4,10 @@ export type DashboardNavSection = "operations" | "administration";
 export type DashboardNavIcon =
   | "dashboard"
   | "catalog"
+  | "banners"
   | "inventory"
   | "orders"
+  | "payments"
   | "reports"
   | "users"
   | "roles";
@@ -33,9 +35,16 @@ export const dashboardNavItems: DashboardNavItem[] = [
   },
   {
     href: "/catalog",
-    label: "Catálogo",
+    label: "Productos",
     section: "operations",
     icon: "catalog",
+    requiredPermission: "catalog:read",
+  },
+  {
+    href: "/banners",
+    label: "Banners",
+    section: "operations",
+    icon: "banners",
     requiredPermission: "catalog:read",
   },
   {
@@ -50,6 +59,13 @@ export const dashboardNavItems: DashboardNavItem[] = [
     label: "Órdenes y Ventas",
     section: "operations",
     icon: "orders",
+    requiredPermission: "sales:read",
+  },
+  {
+    href: "/payments",
+    label: "Pagos y Cobros",
+    section: "operations",
+    icon: "payments",
     requiredPermission: "sales:read",
   },
   {

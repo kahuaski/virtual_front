@@ -1,0 +1,162 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PaymentsWorkspace } from "@/components/organisms/payments/payments-workspace";
+import { useAuth } from "@/hooks/auth/use-auth";
+import { paymentsService } from "@/services/payments.service";
+import { tenantsService } from "@/services/tenants.service";
+import type { PaymentEvidence } from "@/types/api";
+
+vi.mock("@/hooks/auth/use-auth", () => ({
+  useAuth: vi.fn(),
+}));
+
+vi.mock("@/services/payments.service", () => ({
+  paymentsService: {
+    listTransferEvidences: vi.fn(),
+    recordTransferEvidence: vi.fn(),
+    approveTransferEvidence: vi.fn(),
+    rejectTransferEvidence: vi.fn(),
+  },
+}));
+
+vi.mock("@/services/tenants.service", () => ({
+  tenantsService: {
+    list: vi.fn(),
+    getPaymentSettings: vi.fn(),
+    updatePaymentSettings: vi.fn(),
+  },
+}));
+
+const pendingEvidence: PaymentEvidence = {
+  id: "ev-1",
+  tenantId: "t1",
+  paymentIntentId: "pi-100",
+  provider: "CUSTOMER_PORTAL",
+  providerMessageId: "msg-1",
+  from: "cliente@correo.com",
+  subject: "Transferencia Banco Pichincha",
+  receivedAt: "2026-12-01T15:00:00.000Z",
+  amountCents: 4990,
+  amount: "49.90",
+  currency: "USD",
+  reference: "TRF-8812",
+  status: "MATCHED",
+  approvedByUserId: null,
+  approvedAt: null,
+  createdAt: "2026-12-01T15:00:00.000Z",
+  updatedAt: "2026-12-01T15:00:00.000Z",
+};
+
+describe("PaymentsWorkspace", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(useAuth).mockReturnValue({
+      status: "authenticated",
+      user: {
+        id: "u1",
+        email: "admin@llmatiba.com",
+        role: "TENANT_ADMIN",
+        tenantId: "t1",
+        createdAt: "",
+        updatedAt: "",
+        permissions: ["sales:read", "sales:write", "settings:read"],
+      },
+      permissions: ["sales:read", "sales:write", "settings:read"],
+      signIn: vi.fn(),
+      signOut: vi.fn(),
+      refreshSession: vi.fn(),
+      hasPermission: vi.fn(() => true),
+    });
+
+    vi.mocked(paymentsService.listTransferEvidences).mockResolvedValue({
+      items: [pendingEvidence],
+      page: 1,
+      limit: 15,
+      total: 1,
+    });
+    vi.mocked(tenantsService.getPaymentSettings).mockResolvedValue({
+      tenantId: "t1",
+      whatsappNumber: "+593991234567",
+      bankDetails: { bankName: "Banco Pichincha", accountNumber: "2200123456" },
+    });
+  });
+
+  it("permite aprobar una evidencia de transferencia y actualizar ajustes de cobro", async () => {
+    const user = userEvent.setup();
+
+    vi.mocked(paymentsService.approveTransferEvidence).mockResolvedValue({
+      evidence: {
+        ...pendingEvidence,
+        status: "APPROVED",
+        approvedAt: "2026-12-01T16:00:00.000Z",
+      },
+      intent: {
+        id: "pi-100",
+        tenantId: "t1",
+        orderId: "ord-1",
+        provider: "TRANSFER",
+        clientTransactionId: "ctx-1",
+        providerTransactionId: null,
+        amountCents: 4990,
+        amount: "49.90",
+        currency: "USD",
+        status: "APPROVED",
+        responseUrl: null,
+        whatsappLink: null,
+        confirmedAt: "2026-12-01T16:00:00.000Z",
+        expiresAt: null,
+        createdAt: "",
+        updatedAt: "",
+      },
+    });
+
+    vi.mocked(tenantsService.updatePaymentSettings).mockResolvedValue({
+      tenantId: "t1",
+      whatsappNumber: "+593999999999",
+      bankDetails: { bankName: "Banco Guayaquil" },
+    });
+
+    render(<PaymentsWorkspace />);
+
+    const evidenceButton = await screen.findByRole("button", {
+      name: /Ref\. TRF-8812/i,
+    });
+    await user.click(evidenceButton);
+    await user.click(
+      screen.getByRole("button", {
+        name: /Aprobar transferencia y marcar PAID/i,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(paymentsService.approveTransferEvidence).toHaveBeenCalledWith(
+        "ev-1",
+        {
+          tenantId: undefined,
+          paymentIntentId: "pi-100",
+          amount: "49.90",
+          reference: "TRF-8812",
+        },
+      );
+    });
+
+    await user.click(
+      screen.getByRole("tab", { name: /Cuentas bancarias y WhatsApp/i }),
+    );
+    const whatsappInput = await screen.findByLabelText("Número de WhatsApp");
+    await user.clear(whatsappInput);
+    await user.type(whatsappInput, "+593999999999");
+    await user.click(
+      screen.getByRole("button", { name: /Guardar configuración de cobro/i }),
+    );
+
+    await waitFor(() => {
+      expect(tenantsService.updatePaymentSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          whatsappNumber: "+593999999999",
+        }),
+      );
+    });
+  });
+});

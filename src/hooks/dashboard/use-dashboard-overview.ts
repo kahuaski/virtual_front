@@ -12,7 +12,15 @@ export interface DashboardQuickLink {
   eyebrow: string;
   title: string;
   description: string;
-  icon: "catalog" | "inventory" | "orders" | "reports" | "users" | "roles";
+  icon:
+    | "catalog"
+    | "banners"
+    | "inventory"
+    | "orders"
+    | "payments"
+    | "reports"
+    | "users"
+    | "roles";
   requiredPermission?: Permission;
   allowedRoles?: Role[];
 }
@@ -28,19 +36,28 @@ export interface CatalogSnapshot {
 const quickLinksConfig: DashboardQuickLink[] = [
   {
     href: "/catalog",
-    eyebrow: "Catálogo",
-    title: "Productos y precios",
+    eyebrow: "Productos",
+    title: "Lista de productos",
     description:
-      "Consulta el catálogo, ofertas efectivas y disponibilidad calculados por la API.",
+      "Consulta la lista de productos, ofertas activas y disponibilidad.",
     icon: "catalog",
+    requiredPermission: "catalog:read",
+  },
+  {
+    href: "/banners",
+    eyebrow: "Promociones",
+    title: "Banners de tienda",
+    description:
+      "Publica banners programados, ordena posiciones y controla campañas vigentes.",
+    icon: "banners",
     requiredPermission: "catalog:read",
   },
   {
     href: "/inventory",
     eyebrow: "Inventario",
-    title: "Stock y Kardex",
+    title: "Stock, Kardex y UNIQUE",
     description:
-      "Registra entradas, salidas, límites min/max y revisa el historial de movimientos.",
+      "Registra movimientos, límites min/max y unidades físicas seriadas.",
     icon: "inventory",
     requiredPermission: "catalog:read",
   },
@@ -54,11 +71,20 @@ const quickLinksConfig: DashboardQuickLink[] = [
     requiredPermission: "sales:read",
   },
   {
+    href: "/payments",
+    eyebrow: "Tesorería",
+    title: "Pagos y transferencias",
+    description:
+      "Aprueba o rechaza comprobantes bancarios y configura WhatsApp y cuentas de la empresa.",
+    icon: "payments",
+    requiredPermission: "sales:read",
+  },
+  {
     href: "/reports",
     eyebrow: "Analítica",
     title: "Reportes operativos",
     description:
-      "Consulta ingresos netos, valoración de stock y Kardex consolidado por tenant.",
+      "Consulta ingresos netos, valoración de stock y Kardex consolidado por empresa.",
     icon: "reports",
     requiredPermission: "reports:read",
   },
@@ -67,16 +93,16 @@ const quickLinksConfig: DashboardQuickLink[] = [
     eyebrow: "Equipo",
     title: "Usuarios y accesos",
     description:
-      "Crea cuentas para tu tenant, lista usuarios activos y reasigna roles asignados.",
+      "Crea cuentas para tu empresa, lista usuarios activos y reasigna roles.",
     icon: "users",
     requiredPermission: "users:read",
   },
   {
     href: "/roles",
-    eyebrow: "Seguridad RBAC",
+    eyebrow: "Seguridad",
     title: "Roles y permisos",
     description:
-      "Define roles personalizados por tenant y configura su matriz granular de permisos.",
+      "Define roles personalizados por empresa y configura sus permisos de acceso.",
     icon: "roles",
     allowedRoles: ["SUPER_ADMIN", "TENANT_ADMIN"],
   },
@@ -140,7 +166,7 @@ export function useDashboardOverview() {
         setCatalogState((prev) => ({
           ...prev,
           loading: false,
-          error: "No se pudo cargar el resumen del catálogo.",
+          error: "No se pudo cargar el resumen de productos.",
         }));
       });
 

@@ -62,11 +62,9 @@ describe("UI style composition helpers", () => {
     expect(iconBoxStyles({ tone: "solid-primary", size: "lg" })).toContain(
       "h-10 w-10",
     );
-    expect(iconBoxStyles({ tone: "inverse" })).toContain(
-      "text-primary-foreground",
-    );
+    expect(iconBoxStyles({ tone: "inverse" })).toContain("text-ink-foreground");
     expect(buttonStyles({ variant: "inverse" })).toContain(
-      "text-primary-foreground",
+      "text-ink-foreground",
     );
     expect(surfacePanelStyles({ tone: "ink" })).toContain("bg-foreground");
     expect(spinnerStyles("sm")).toContain("h-4 w-4");

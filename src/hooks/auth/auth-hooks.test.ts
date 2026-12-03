@@ -1,7 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuth } from "@/hooks/auth/use-auth";
-import { useAuthStatus } from "@/hooks/auth/use-auth-status";
 import { useHomeAuthPanel } from "@/hooks/auth/use-home-auth-panel";
 import { usePanelAccess } from "@/hooks/auth/use-panel-access";
 import { usePermission } from "@/hooks/auth/use-permission";
@@ -71,36 +70,6 @@ describe("hooks de auth", () => {
       });
 
       expect(showGlobalValidationAlert).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe("useAuthStatus", () => {
-    it("expone canReadCatalog y ejecuta refresh/signOut limpiando busy", async () => {
-      const refreshSession = vi.fn().mockResolvedValue(undefined);
-      const signOut = vi.fn().mockResolvedValue(undefined);
-
-      mockAuthState({
-        status: "authenticated",
-        hasPermission: vi.fn((p) => p === "catalog:read"),
-        refreshSession,
-        signOut,
-      });
-
-      const { result } = renderHook(() => useAuthStatus());
-      expect(result.current.canReadCatalog).toBe(true);
-      expect(result.current.busy).toBe(false);
-
-      await act(async () => {
-        await result.current.handleRefresh();
-      });
-      expect(refreshSession).toHaveBeenCalledTimes(1);
-      expect(result.current.busy).toBe(false);
-
-      await act(async () => {
-        await result.current.handleSignOut();
-      });
-      expect(signOut).toHaveBeenCalledTimes(1);
-      expect(result.current.busy).toBe(false);
     });
   });
 

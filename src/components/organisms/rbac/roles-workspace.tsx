@@ -106,8 +106,8 @@ export function RolesWorkspace() {
             Roles, Permisos y RBAC
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted">
-            Crea roles personalizados por tenant, ajusta su matriz de permisos
-            efectivos y consulta el catálogo global de permisos y acciones.
+            Crea roles personalizados por empresa, ajusta sus permisos efectivos
+            y gestiona las acciones disponibles.
           </p>
         </div>
 
@@ -153,7 +153,7 @@ export function RolesWorkspace() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         <KpiCard
           label="Roles totales"
           value={stats.totalRoles}
@@ -171,12 +171,6 @@ export function RolesWorkspace() {
           value={stats.customCount}
           tone="success"
           icon={<SparklesIcon className="h-4 w-4 sm:h-5 sm:w-5" />}
-        />
-        <KpiCard
-          label="Permisos activos"
-          value={stats.activePermissionsCount}
-          tone="primary"
-          icon={<CheckCircleIcon className="h-4 w-4 sm:h-5 sm:w-5" />}
         />
       </div>
 
@@ -217,8 +211,8 @@ export function RolesWorkspace() {
       ) : loading ? (
         <StateCard
           tone="primary"
-          title="Sincronizando catálogo RBAC"
-          message="Consultando /api/v0/roles, /permissions y /actions…"
+          title="Cargando roles y permisos"
+          message="Obteniendo la configuración de seguridad del panel…"
         />
       ) : activeTab === "roles" ? (
         <div className="space-y-5">
@@ -230,7 +224,7 @@ export function RolesWorkspace() {
                     Nuevo rol personalizado
                   </p>
                   <h2 className="mt-0.5 font-display text-xl text-foreground sm:text-2xl">
-                    Definir rol de tenant
+                    Definir rol de empresa
                   </h2>
                   <p className="mt-1 text-xs leading-5 text-muted">
                     Selecciona los permisos iniciales del rol. La API valida que
@@ -238,7 +232,7 @@ export function RolesWorkspace() {
                   </p>
                 </div>
                 <Badge variant="primary" size="sm">
-                  POST /api/v0/roles
+                  Rol personalizado
                 </Badge>
               </div>
 
@@ -266,14 +260,14 @@ export function RolesWorkspace() {
 
                   {isSuperAdmin ? (
                     <div>
-                      <Label htmlFor="create-role-tenant">Tenant dueño</Label>
+                      <Label htmlFor="create-role-tenant">Empresa dueña</Label>
                       {tenants.length > 0 ? (
                         <Select
                           id="create-role-tenant"
                           className="mt-2"
                           {...createRoleForm.register("tenantId")}
                         >
-                          <option value="">Selecciona un tenant…</option>
+                          <option value="">Selecciona una empresa…</option>
                           {tenants.map((tenant) => (
                             <option key={tenant.id} value={tenant.id}>
                               {tenant.name} ({tenant.slug})
@@ -283,7 +277,7 @@ export function RolesWorkspace() {
                       ) : (
                         <Input
                           id="create-role-tenant"
-                          placeholder="ID del tenant"
+                          placeholder="ID de la empresa"
                           className="mt-2"
                           {...createRoleForm.register("tenantId")}
                         />
@@ -420,14 +414,14 @@ export function RolesWorkspace() {
                   <Select
                     tone="default"
                     controlSize="sm"
-                    aria-label="Filtrar roles por tenant"
+                    aria-label="Filtrar roles por empresa"
                     value={selectedTenantId}
                     onChange={(event) =>
                       setSelectedTenantId(event.target.value)
                     }
                     className="w-full sm:w-48"
                   >
-                    <option value="">Todos los tenants</option>
+                    <option value="">Todas las empresas</option>
                     {tenants.map((tenant) => (
                       <option key={tenant.id} value={tenant.id}>
                         {tenant.name}
@@ -448,7 +442,7 @@ export function RolesWorkspace() {
                 >
                   <option value="ALL">Todo alcance</option>
                   <option value="GLOBAL">Global</option>
-                  <option value="TENANT">Tenant</option>
+                  <option value="TENANT">Empresa</option>
                 </Select>
 
                 <Select
@@ -694,7 +688,7 @@ export function RolesWorkspace() {
                         <p className="text-xs text-muted">
                           {selectedRole.isSystem
                             ? "Los permisos de los roles base del sistema son administrados por la plataforma."
-                            : "Activa o desactiva permisos granulares y guarda con PUT /roles/:id/permissions."}
+                            : "Activa o desactiva permisos granulares y guarda los cambios."}
                         </p>
                       </div>
 

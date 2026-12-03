@@ -7,6 +7,8 @@ import {
   ArrowUpDownIcon,
   BarChartIcon,
   ClipboardListIcon,
+  CreditCardIcon,
+  ImageIcon,
   KeyIcon,
   LayoutGridIcon,
   LogOutIcon,
@@ -20,32 +22,29 @@ import {
   dashboardNavSectionLabels,
   type DashboardNavIcon,
 } from "@/lib/navigation/dashboard-navigation";
-import { iconBoxStyles, surfacePanelStyles } from "@/lib/ui/variants";
+import { iconBoxStyles } from "@/lib/ui/variants";
 
 const navIcons: Record<DashboardNavIcon, React.ReactNode> = {
   dashboard: <LayoutGridIcon className="h-4 w-4" />,
   catalog: <PackageIcon className="h-4 w-4" />,
+  banners: <ImageIcon className="h-4 w-4" />,
   inventory: <ArrowUpDownIcon className="h-4 w-4" />,
   orders: <ClipboardListIcon className="h-4 w-4" />,
+  payments: <CreditCardIcon className="h-4 w-4" />,
   reports: <BarChartIcon className="h-4 w-4" />,
   users: <UsersIcon className="h-4 w-4" />,
   roles: <KeyIcon className="h-4 w-4" />,
 };
 
 export function DashboardSidebar() {
-  const { items, user, permissions, userInitial, signingOut, handleSignOut } =
-    useDashboardNavigation();
+  const { items, user, signingOut, handleSignOut } = useDashboardNavigation();
 
   const operationItems = items.filter((item) => item.section === "operations");
   const adminItems = items.filter((item) => item.section === "administration");
-  const tenantTitle = user?.tenantId ?? "Alcance Global";
-  const tenantCode = user?.tenantId
-    ? `Tenant · ${user.tenantId.slice(0, 8)}`
-    : "Multi-tenant";
 
   return (
-    <aside className="hidden w-64 shrink-0 border-r border-line bg-surface lg:flex lg:flex-col">
-      <div className="flex h-16 items-center justify-between border-b border-line px-5">
+    <aside className="hidden h-full w-64 shrink-0 overflow-hidden border-r border-line bg-surface lg:flex lg:flex-col">
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5">
         <Link
           href="/dashboard"
           aria-label="Ir al dashboard"
@@ -59,10 +58,10 @@ export function DashboardSidebar() {
               className: "text-xs font-bold",
             })}
           >
-            LL
+            10X
           </span>
           <span className="truncate font-display text-xl tracking-tight text-foreground">
-            Llmatiba
+            10X Panel
           </span>
         </Link>
         <Badge variant="primary" size="sm">
@@ -70,41 +69,7 @@ export function DashboardSidebar() {
         </Badge>
       </div>
 
-      <div className="border-b border-line p-4">
-        <div
-          className={surfacePanelStyles({ tone: "tinted", className: "p-3.5" })}
-        >
-          <div className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className={iconBoxStyles({
-                tone: "solid-primary",
-                size: "md",
-                className: "text-xs font-bold",
-              })}
-            >
-              {userInitial}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-foreground">
-                {tenantTitle}
-              </p>
-              <p className="truncate text-xs text-muted">{tenantCode}</p>
-            </div>
-          </div>
-
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-primary-line/60 pt-2.5">
-            <Badge variant="success" size="sm">
-              {user?.role ?? "ADMIN"}
-            </Badge>
-            <span className="text-[11px] font-semibold text-primary-strong tabular-nums">
-              {permissions.length} permisos
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-1 flex-col gap-6 overflow-y-auto overscroll-contain p-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
         <nav
           aria-label="Navegación principal del panel"
           className="flex flex-col gap-6"
@@ -147,26 +112,26 @@ export function DashboardSidebar() {
             </div>
           ) : null}
         </nav>
+      </div>
 
-        <div className="mt-auto border-t border-line pt-4">
-          <div className="rounded-ui border border-line bg-surface p-3">
-            <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-              <ShieldIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
-              <span className="truncate">{user?.email ?? "—"}</span>
-            </div>
-            <p className="mt-1 text-[11px] text-muted">{user?.role ?? "—"}</p>
-            <Button
-              variant="outline"
-              size="sm"
-              fullWidth
-              className="mt-3"
-              onClick={handleSignOut}
-              disabled={signingOut}
-            >
-              <LogOutIcon className="h-3.5 w-3.5" />
-              {signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
-            </Button>
+      <div className="shrink-0 border-t border-line p-4">
+        <div className="rounded-ui border border-line bg-surface p-3">
+          <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+            <ShieldIcon className="h-3.5 w-3.5 shrink-0 text-primary-strong" />
+            <span className="truncate">{user?.email ?? "—"}</span>
           </div>
+          <p className="mt-1 text-[11px] text-muted">{user?.role ?? "—"}</p>
+          <Button
+            variant="outline"
+            size="sm"
+            fullWidth
+            className="mt-3"
+            onClick={handleSignOut}
+            disabled={signingOut}
+          >
+            <LogOutIcon className="h-3.5 w-3.5" />
+            {signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
+          </Button>
         </div>
       </div>
     </aside>

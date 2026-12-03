@@ -5,7 +5,7 @@ import { getStockHealth } from "@/components/molecules/stock-bar";
 import { reportUnexpectedError } from "@/lib/ui/alerts";
 import { AuthContext } from "@/providers/auth-provider";
 import { productsService } from "@/services/products.service";
-import type { Product, ProductKind } from "@/types/api";
+import type { Product, ProductKind, ProductListSort } from "@/types/api";
 
 const DEFAULT_PAGE_SIZE = 12;
 
@@ -32,11 +32,14 @@ export function useProductList(pageSize = DEFAULT_PAGE_SIZE) {
   const [search, setSearch] = useState("");
   const [kindFilter, setKindFilter] = useState<KindFilter>("all");
   const [stockFilter, setStockFilter] = useState<StockFilter>("all");
+  const [featuredOnly, setFeaturedOnly] = useState(false);
+  const [onSaleOnly, setOnSaleOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<ProductListSort>("newest");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const canWriteCatalog = auth?.hasPermission("catalog:write") ?? false;
-  const tenantLabel = auth?.user?.tenantId ?? "Alcance global";
+  const tenantLabel = auth?.user?.tenantId ?? "Todas las empresas";
 
   const loadPage = useCallback((nextPage: number) => {
     setPage(nextPage);
@@ -63,8 +66,16 @@ export function useProductList(pageSize = DEFAULT_PAGE_SIZE) {
   useEffect(() => {
     const controller = new AbortController();
 
+    const params = {
+      page,
+      limit: pageSize,
+      ...(featuredOnly ? { featured: true } : {}),
+      ...(onSaleOnly ? { onSale: true } : {}),
+      ...(sortBy !== "newest" ? { sort: sortBy } : {}),
+    };
+
     productsService
-      .list({ page, limit: pageSize }, controller.signal)
+      .list(params, controller.signal)
       .then((response) => {
         setItems(response.items);
         setTotal(response.total);
@@ -75,7 +86,7 @@ export function useProductList(pageSize = DEFAULT_PAGE_SIZE) {
         }
 
         reportUnexpectedError(caught);
-        setError("No se pudo cargar el catálogo.");
+        setError("No se pudo cargar la lista de productos.");
       })
       .finally(() => {
         if (!controller.signal.aborted) {
@@ -86,7 +97,7 @@ export function useProductList(pageSize = DEFAULT_PAGE_SIZE) {
     return () => {
       controller.abort();
     };
-  }, [page, pageSize, reloadTick]);
+  }, [featuredOnly, onSaleOnly, page, pageSize, reloadTick, sortBy]);
 
   const stats = useMemo<ProductListStats>(() => {
     let optimalCount = 0;
@@ -151,12 +162,20 @@ export function useProductList(pageSize = DEFAULT_PAGE_SIZE) {
   }, [items, kindFilter, search, stockFilter]);
 
   const hasActiveFilters =
-    search.trim().length > 0 || kindFilter !== "all" || stockFilter !== "all";
+    search.trim().length > 0 ||
+    kindFilter !== "all" ||
+    stockFilter !== "all" ||
+    featuredOnly ||
+    onSaleOnly ||
+    sortBy !== "newest";
 
   const resetFilters = useCallback(() => {
     setSearch("");
     setKindFilter("all");
     setStockFilter("all");
+    setFeaturedOnly(false);
+    setOnSaleOnly(false);
+    setSortBy("newest");
   }, []);
 
   const filterCriticalStock = useCallback(() => {
@@ -194,6 +213,9 @@ export function useProductList(pageSize = DEFAULT_PAGE_SIZE) {
     search,
     kindFilter,
     stockFilter,
+    featuredOnly,
+    onSaleOnly,
+    sortBy,
     hasActiveFilters,
     selectedIds,
     allSelected,
@@ -202,6 +224,9 @@ export function useProductList(pageSize = DEFAULT_PAGE_SIZE) {
     setSearch,
     setKindFilter,
     setStockFilter,
+    setFeaturedOnly,
+    setOnSaleOnly,
+    setSortBy,
     resetFilters,
     filterCriticalStock,
     toggleSelectAll,

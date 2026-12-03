@@ -3,7 +3,7 @@ export type SectionTitleTone = "foreground" | "primary";
 export type SectionTitleSize = "sm" | "md" | "lg";
 
 const eyebrowToneClasses: Record<SectionEyebrowTone, string> = {
-  primary: "text-primary",
+  primary: "text-primary-strong",
   accent: "text-accent-strong",
 };
 

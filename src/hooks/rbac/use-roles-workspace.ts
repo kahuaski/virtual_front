@@ -314,7 +314,7 @@ export function useRolesWorkspace() {
 
       if (isSuperAdmin && !targetTenantId) {
         showGlobalValidationAlert([
-          "Como Super Admin debes seleccionar el tenant dueño del rol personalizado.",
+          "Como Super Admin debes seleccionar la empresa dueña del rol personalizado.",
         ]);
         return;
       }

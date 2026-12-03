@@ -20,7 +20,7 @@ export const createUserSchema = z.object({
     .string()
     .min(8, "La contraseña debe tener al menos 8 caracteres")
     .max(72, "La contraseña no puede superar 72 caracteres"),
-  tenantId: z.string().trim().min(1, "Selecciona un tenant para el usuario"),
+  tenantId: z.string().trim().min(1, "Selecciona una empresa para el usuario"),
   role: z.enum(ASSIGNABLE_USER_ROLES, {
     message: "Selecciona un rol base válido",
   }),

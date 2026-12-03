@@ -2,10 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { http } from "@/lib/http/client";
 import {
   authService,
+  bannersService,
   inventoryService,
+  notificationsService,
   offersService,
   ordersService,
+  paymentsService,
   productImagesService,
+  productUnitsService,
   productsService,
   rbacService,
   reportsService,
@@ -32,12 +36,16 @@ describe("services", () => {
 
   it("expone todos los servicios desde el índice", () => {
     expect(services.auth).toBe(authService);
+    expect(services.banners).toBe(bannersService);
     expect(services.products).toBe(productsService);
+    expect(services.productUnits).toBe(productUnitsService);
     expect(services.rbac).toBe(rbacService);
     expect(services.productImages).toBe(productImagesService);
     expect(services.inventory).toBe(inventoryService);
+    expect(services.notifications).toBe(notificationsService);
     expect(services.offers).toBe(offersService);
     expect(services.orders).toBe(ordersService);
+    expect(services.payments).toBe(paymentsService);
     expect(services.reports).toBe(reportsService);
     expect(services.saleNotes).toBe(saleNotesService);
     expect(services.tenants).toBe(tenantsService);
@@ -312,6 +320,111 @@ describe("services", () => {
         params: {},
         signal: undefined,
       });
+    });
+
+    it("opera productUnits, banners, notifications, payments, tenant payment-settings y promotions-insights", async () => {
+      await productUnitsService.list("prod-u1", {
+        status: "AVAILABLE",
+        tenantId: "t1",
+      });
+      await productUnitsService.create("prod-u1", {
+        tenantId: "t1",
+        code: "SER-001",
+        unitPriceAmount: "120.00",
+        currency: "USD",
+      });
+      await productUnitsService.transitionStatus("prod-u1", "unit-1", {
+        tenantId: "t1",
+        status: "DAMAGED",
+      });
+      await bannersService.list({ activeOnly: true, tenantId: "t1" });
+      await bannersService.create({
+        tenantId: "t1",
+        title: "Promo",
+        imageUrl: "https://cdn.example.com/banner.webp",
+      });
+      await notificationsService.list({ unreadOnly: true });
+      await notificationsService.markRead("notif-1");
+      await notificationsService.markAllRead("t1");
+      await paymentsService.listTransferEvidences({
+        status: "MATCHED",
+        tenantId: "t1",
+      });
+      await paymentsService.approveTransferEvidence("ev-1", {
+        tenantId: "t1",
+        paymentIntentId: "pi-1",
+        amount: "50.00",
+        reference: "TRF-1",
+      });
+      await paymentsService.rejectTransferEvidence("ev-2", {
+        tenantId: "t1",
+        reason: "Monto distinto",
+      });
+      await tenantsService.getPaymentSettings("t1");
+      await tenantsService.updatePaymentSettings({
+        tenantId: "t1",
+        whatsappNumber: "+593991234567",
+      });
+      await reportsService.promotionsInsights({ days: 30, tenantId: "t1" });
+      await reportsService.notifyPromotionsInsights({
+        days: 30,
+        tenantId: "t1",
+      });
+
+      expect(http.get).toHaveBeenCalledWith("/products/prod-u1/units", {
+        params: { status: "AVAILABLE", tenantId: "t1" },
+        headers: { "x-tenant-id": "t1" },
+        signal: undefined,
+      });
+      expect(http.patch).toHaveBeenCalledWith(
+        "/products/prod-u1/units/unit-1/status",
+        {
+          body: { tenantId: "t1", status: "DAMAGED" },
+          headers: { "x-tenant-id": "t1" },
+        },
+      );
+      expect(http.post).toHaveBeenCalledWith("/banners", {
+        body: {
+          tenantId: "t1",
+          title: "Promo",
+          imageUrl: "https://cdn.example.com/banner.webp",
+        },
+        headers: { "x-tenant-id": "t1" },
+      });
+      expect(http.patch).toHaveBeenCalledWith("/notifications/notif-1/read");
+      expect(http.post).toHaveBeenCalledWith(
+        "/payments/transfer/evidence/ev-1/approve",
+        {
+          body: {
+            tenantId: "t1",
+            paymentIntentId: "pi-1",
+            amount: "50.00",
+            reference: "TRF-1",
+          },
+          headers: { "x-tenant-id": "t1" },
+        },
+      );
+      expect(http.post).toHaveBeenCalledWith(
+        "/payments/transfer/evidence/ev-2/reject",
+        {
+          body: { tenantId: "t1", reason: "Monto distinto" },
+          headers: { "x-tenant-id": "t1" },
+        },
+      );
+      expect(http.patch).toHaveBeenCalledWith(
+        "/tenants/current/payment-settings",
+        {
+          body: { tenantId: "t1", whatsappNumber: "+593991234567" },
+          headers: { "x-tenant-id": "t1" },
+        },
+      );
+      expect(http.post).toHaveBeenCalledWith(
+        "/reports/promotions-insights/notify",
+        {
+          params: { days: 30, tenantId: "t1" },
+          headers: { "x-tenant-id": "t1" },
+        },
+      );
     });
   });
 });

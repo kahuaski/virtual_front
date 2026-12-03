@@ -57,7 +57,7 @@ export function CreateProductForm() {
             className="mb-2 -ml-3"
           >
             <ArrowLeftIcon className="h-3.5 w-3.5" />
-            Volver al catálogo
+            Volver a productos
           </ButtonLink>
           <h1 className="font-display text-2xl text-foreground sm:text-3xl lg:text-4xl">
             Nuevo Producto
@@ -69,7 +69,7 @@ export function CreateProductForm() {
         </div>
 
         <Badge variant="primary" className="self-start sm:self-center">
-          POST /api/v0/products
+          Alta de producto
         </Badge>
       </div>
 
@@ -92,7 +92,7 @@ export function CreateProductForm() {
               <div className="space-y-4 p-4 sm:p-6">
                 {isSuperAdmin ? (
                   <div>
-                    <Label htmlFor="tenantId">Tenant destino</Label>
+                    <Label htmlFor="tenantId">Empresa destino</Label>
                     <Select
                       id="tenantId"
                       name="tenantId"
@@ -109,8 +109,8 @@ export function CreateProductForm() {
                     >
                       <option value="">
                         {loadingTenants
-                          ? "Cargando tenants…"
-                          : "Selecciona un tenant"}
+                          ? "Cargando empresas…"
+                          : "Selecciona una empresa"}
                       </option>
                       {tenants.map((tenant) => (
                         <option key={tenant.id} value={tenant.id}>

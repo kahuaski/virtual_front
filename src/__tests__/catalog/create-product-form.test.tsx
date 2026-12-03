@@ -210,7 +210,7 @@ describe("CreateProductForm", () => {
 
     render(<CreateProductForm />);
 
-    const tenantSelect = await screen.findByLabelText("Tenant destino");
+    const tenantSelect = await screen.findByLabelText("Empresa destino");
     await waitFor(() => {
       expect(screen.getByText(/Moda Urbana/)).toBeInTheDocument();
     });

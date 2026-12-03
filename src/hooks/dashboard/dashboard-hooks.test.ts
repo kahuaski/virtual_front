@@ -100,7 +100,7 @@ describe("hooks de dashboard", () => {
 
     const overview = renderHook(() => useDashboardOverview());
     expect(overview.result.current.quickLinks.map((item) => item.href)).toEqual(
-      ["/catalog", "/inventory", "/roles"],
+      ["/catalog", "/banners", "/inventory", "/roles"],
     );
     await waitFor(() => {
       expect(overview.result.current.catalogSnapshot.total).toBe(8);

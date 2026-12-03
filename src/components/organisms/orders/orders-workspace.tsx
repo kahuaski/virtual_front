@@ -95,12 +95,12 @@ export function OrdersWorkspace() {
             <Select
               tone="default"
               controlSize="sm"
-              aria-label="Filtrar órdenes por tenant"
+              aria-label="Filtrar órdenes por empresa"
               value={selectedTenantId}
               onChange={(event) => setSelectedTenantId(event.target.value)}
               className="w-full sm:w-52"
             >
-              <option value="">Todos los tenants</option>
+              <option value="">Todas las empresas</option>
               {tenants.map((tenant) => (
                 <option key={tenant.id} value={tenant.id}>
                   {tenant.name} ({tenant.slug})

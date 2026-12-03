@@ -8,14 +8,18 @@ import {
   showGlobalValidationAlert,
 } from "@/lib/ui/alerts";
 import { inventoryService } from "@/services/inventory.service";
+import { productUnitsService } from "@/services/product-units.service";
 import { productsService } from "@/services/products.service";
 import { tenantsService } from "@/services/tenants.service";
 import type {
   InventoryMovement,
   InventoryMovementReason,
   ManualInventoryMovementReason,
+  ManualProductUnitStatus,
   Product,
   ProductStockStatus,
+  ProductUnit,
+  ProductUnitStatus,
   Tenant,
 } from "@/types/api";
 
@@ -43,6 +47,20 @@ export const manualMovementReasons: ManualInventoryMovementReason[] = [
   "RETURN",
   "ADJUSTMENT_OUT",
   "DAMAGE",
+];
+
+export const productUnitStatusLabels: Record<ProductUnitStatus, string> = {
+  AVAILABLE: "Disponible",
+  RESERVED: "Reservada",
+  SOLD: "Vendida",
+  DAMAGED: "Dañada",
+  RETURNED: "Devuelta",
+};
+
+export const manualProductUnitStatuses: ManualProductUnitStatus[] = [
+  "AVAILABLE",
+  "DAMAGED",
+  "RETURNED",
 ];
 
 export function resolveProductStockStatus(
@@ -109,6 +127,21 @@ export function useInventoryWorkspace() {
   const [maxStockInput, setMaxStockInput] = useState("");
   const [submittingMovement, setSubmittingMovement] = useState(false);
   const [savingLimits, setSavingLimits] = useState(false);
+
+  const [unitsState, setUnitsState] = useState<{
+    items: ProductUnit[];
+    loading: boolean;
+    error: string | null;
+  }>({
+    items: [],
+    loading: false,
+    error: null,
+  });
+  const [unitCodeInput, setUnitCodeInput] = useState("");
+  const [unitPriceInput, setUnitPriceInput] = useState("");
+  const [unitCurrencyInput, setUnitCurrencyInput] = useState("USD");
+  const [creatingUnit, setCreatingUnit] = useState(false);
+  const [updatingUnitId, setUpdatingUnitId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isSuperAdmin) {
@@ -221,6 +254,49 @@ export function useInventoryWorkspace() {
           items: [],
           loading: false,
           error: "No se pudo cargar el historial de movimientos.",
+        });
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [isSuperAdmin, reloadKey, selectedProduct]);
+
+  useEffect(() => {
+    if (!selectedProduct || selectedProduct.kind !== "UNIQUE") {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    productUnitsService
+      .list(
+        selectedProduct.id,
+        {
+          page: 1,
+          limit: 30,
+          tenantId: isSuperAdmin ? selectedProduct.tenantId : undefined,
+        },
+        controller.signal,
+      )
+      .then((response) => {
+        if (!controller.signal.aborted) {
+          setUnitsState({
+            items: response.items,
+            loading: false,
+            error: null,
+          });
+        }
+      })
+      .catch((caught: unknown) => {
+        if (caught instanceof Error && caught.name === "AbortError") {
+          return;
+        }
+        reportUnexpectedError(caught);
+        setUnitsState({
+          items: [],
+          loading: false,
+          error: "No se pudieron cargar las unidades físicas del producto.",
         });
       });
 
@@ -367,6 +443,101 @@ export function useInventoryWorkspace() {
     }
   }, [isSuperAdmin, maxStockInput, minStockInput, selectedProduct]);
 
+  const handleCreateUnit = useCallback(async () => {
+    if (!selectedProduct || selectedProduct.kind !== "UNIQUE") {
+      return;
+    }
+
+    const code = unitCodeInput.trim();
+    const price = unitPriceInput.trim();
+    const currency = unitCurrencyInput.trim().toUpperCase();
+    const errors: string[] = [];
+
+    if (!code) {
+      errors.push("Ingresa un código de serie único para la unidad.");
+    }
+    if (!/^\d+(\.\d{1,2})?$/.test(price)) {
+      errors.push("Ingresa un precio unitario válido (ej. 120.00).");
+    }
+    if (!/^[A-Z]{3}$/.test(currency)) {
+      errors.push("La divisa debe tener 3 letras (ej. USD).");
+    }
+
+    if (errors.length > 0) {
+      showGlobalValidationAlert(errors);
+      return;
+    }
+
+    setCreatingUnit(true);
+    try {
+      const created = await productUnitsService.create(selectedProduct.id, {
+        tenantId: isSuperAdmin ? selectedProduct.tenantId : undefined,
+        code,
+        unitPriceAmount: price,
+        currency,
+      });
+
+      showGlobalSuccess(
+        `Unidad "${created.code}" creada en estado AVAILABLE.`,
+        "Unidad registrada",
+      );
+      setUnitCodeInput("");
+      setUnitPriceInput("");
+      setReloadKey((prev) => prev + 1);
+    } catch (caught) {
+      reportUnexpectedError(caught);
+    } finally {
+      setCreatingUnit(false);
+    }
+  }, [
+    isSuperAdmin,
+    selectedProduct,
+    unitCodeInput,
+    unitCurrencyInput,
+    unitPriceInput,
+  ]);
+
+  const handleTransitionUnitStatus = useCallback(
+    async (unit: ProductUnit, nextStatus: ManualProductUnitStatus) => {
+      if (!selectedProduct || selectedProduct.kind !== "UNIQUE") {
+        return;
+      }
+
+      if (unit.status === nextStatus) {
+        return;
+      }
+
+      setUpdatingUnitId(unit.id);
+      try {
+        const updated = await productUnitsService.transitionStatus(
+          selectedProduct.id,
+          unit.id,
+          {
+            tenantId: isSuperAdmin ? selectedProduct.tenantId : undefined,
+            status: nextStatus,
+          },
+        );
+
+        setUnitsState((prev) => ({
+          ...prev,
+          items: prev.items.map((item) =>
+            item.id === updated.id ? updated : item,
+          ),
+        }));
+        showGlobalSuccess(
+          `Unidad "${updated.code}" actualizada a ${productUnitStatusLabels[updated.status]}.`,
+          "Estado de unidad actualizado",
+        );
+        setReloadKey((prev) => prev + 1);
+      } catch (caught) {
+        reportUnexpectedError(caught);
+      } finally {
+        setUpdatingUnitId(null);
+      }
+    },
+    [isSuperAdmin, selectedProduct],
+  );
+
   const totalPages = Math.max(1, Math.ceil(productsState.total / PAGE_LIMIT));
 
   const goToPreviousPage = useCallback(() => {
@@ -416,6 +587,18 @@ export function useInventoryWorkspace() {
     savingLimits,
     handleRecordMovement,
     handleSaveLimits,
+    units: selectedProduct?.kind === "UNIQUE" ? unitsState.items : [],
+    unitsError: selectedProduct?.kind === "UNIQUE" ? unitsState.error : null,
+    unitCodeInput,
+    setUnitCodeInput,
+    unitPriceInput,
+    setUnitPriceInput,
+    unitCurrencyInput,
+    setUnitCurrencyInput,
+    creatingUnit,
+    updatingUnitId,
+    handleCreateUnit,
+    handleTransitionUnitStatus,
     refresh,
     goToPreviousPage,
     goToNextPage,

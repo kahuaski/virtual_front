@@ -52,7 +52,7 @@ export function ProductTableRow({
 
       <td className="block min-w-0 md:table-cell md:px-4 md:py-4 md:align-middle">
         <div className="flex min-w-0 items-start gap-3 md:items-center md:gap-3.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-ui border border-line bg-primary-soft/50 text-primary md:h-11 md:w-11">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-ui border border-line bg-primary-soft/60 text-primary-strong md:h-11 md:w-11">
             {primaryImage ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -65,9 +65,21 @@ export function ProductTableRow({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold break-words text-foreground md:truncate">
-              {product.name}
-            </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="text-sm font-semibold break-words text-foreground md:truncate">
+                {product.name}
+              </p>
+              {product.isFeatured ? (
+                <Badge variant="accent" size="sm">
+                  Destacado
+                </Badge>
+              ) : null}
+              {product.pricing?.badgeText ? (
+                <Badge variant="primary" size="sm">
+                  {product.pricing.badgeText}
+                </Badge>
+              ) : null}
+            </div>
             <div className="mt-1 flex flex-wrap items-center gap-1.5 md:gap-2">
               <span className="max-w-full truncate rounded-ui border border-primary-line bg-primary-soft px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary-strong">
                 {product.slug}

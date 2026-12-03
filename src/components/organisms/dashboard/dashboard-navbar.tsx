@@ -7,30 +7,33 @@ import {
   ArrowUpDownIcon,
   BarChartIcon,
   ClipboardListIcon,
+  CreditCardIcon,
+  ImageIcon,
   KeyIcon,
   LayoutGridIcon,
   LogOutIcon,
   MenuIcon,
   PackageIcon,
-  RefreshIcon,
   ShieldIcon,
   UsersIcon,
   XIcon,
 } from "@/components/atoms/icons";
 import { NavLink } from "@/components/molecules/nav-link";
-import { authStatusLabels } from "@/components/molecules/status-badge";
+import { NotificationsBell } from "@/components/organisms/notifications/notifications-bell";
 import { useDashboardNavigation } from "@/hooks/dashboard/use-dashboard-navigation";
 import {
   dashboardNavSectionLabels,
   type DashboardNavIcon,
 } from "@/lib/navigation/dashboard-navigation";
-import { iconBoxStyles, surfacePanelStyles } from "@/lib/ui/variants";
+import { iconBoxStyles } from "@/lib/ui/variants";
 
 const navIcons: Record<DashboardNavIcon, React.ReactNode> = {
   dashboard: <LayoutGridIcon className="h-4 w-4" />,
   catalog: <PackageIcon className="h-4 w-4" />,
+  banners: <ImageIcon className="h-4 w-4" />,
   inventory: <ArrowUpDownIcon className="h-4 w-4" />,
   orders: <ClipboardListIcon className="h-4 w-4" />,
+  payments: <CreditCardIcon className="h-4 w-4" />,
   reports: <BarChartIcon className="h-4 w-4" />,
   users: <UsersIcon className="h-4 w-4" />,
   roles: <KeyIcon className="h-4 w-4" />,
@@ -40,8 +43,6 @@ export function DashboardNavbar() {
   const {
     items,
     user,
-    status,
-    permissions,
     userInitial,
     signingOut,
     mobileMenuOpen,
@@ -50,11 +51,11 @@ export function DashboardNavbar() {
     handleSignOut,
   } = useDashboardNavigation();
 
-  const tenantTitle = user?.tenantId ?? "Alcance Global";
+  const activeItem = items.find((item) => item.active);
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur-xs">
+      <header className="z-30 shrink-0 border-b border-line bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur-xs">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
             <Button
@@ -100,22 +101,17 @@ export function DashboardNavbar() {
               Admin
             </Badge>
 
-            <div className="hidden items-center gap-2 lg:flex">
-              <div className="flex items-center gap-2 rounded-ui border border-line bg-surface px-3 py-1.5 text-xs font-medium text-foreground">
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 rounded-full bg-success"
-                />
-                <span>API /api/v0</span>
+            {activeItem ? (
+              <div className="hidden items-center gap-2 lg:flex">
+                <span className="text-sm font-semibold text-foreground">
+                  {activeItem.label}
+                </span>
               </div>
-              <div className="flex items-center gap-1.5 rounded-ui border border-line bg-surface px-3 py-1.5 text-xs font-medium text-muted">
-                <RefreshIcon className="h-3.5 w-3.5 text-primary" />
-                <span>{authStatusLabels[status]}</span>
-              </div>
-            </div>
+            ) : null}
           </div>
 
           <div className="flex min-w-0 items-center gap-2.5">
+            <NotificationsBell />
             <div className="hidden min-w-0 text-right sm:block">
               <p className="truncate text-sm font-semibold text-foreground">
                 {user?.email ?? "Sesión"}
@@ -149,7 +145,7 @@ export function DashboardNavbar() {
           />
 
           <div className="relative z-10 flex h-dvh w-72 max-w-[85vw] flex-col border-r border-line bg-surface shadow-low">
-            <div className="flex items-center justify-between bg-foreground px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 text-primary-foreground">
+            <div className="flex items-center justify-between bg-foreground px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 text-ink-foreground">
               <div className="flex items-center gap-2">
                 <span
                   aria-hidden="true"
@@ -161,7 +157,7 @@ export function DashboardNavbar() {
                 >
                   LL
                 </span>
-                <span className="font-display text-lg text-primary-foreground">
+                <span className="font-display text-lg text-ink-foreground">
                   Llmatiba
                 </span>
               </div>
@@ -173,34 +169,6 @@ export function DashboardNavbar() {
               >
                 <XIcon className="h-4 w-4" />
               </Button>
-            </div>
-
-            <div className="border-b border-line p-4">
-              <div
-                className={surfacePanelStyles({
-                  tone: "tinted",
-                  className: "flex items-center gap-3 p-3",
-                })}
-              >
-                <span
-                  aria-hidden="true"
-                  className={iconBoxStyles({
-                    tone: "solid-primary",
-                    size: "md",
-                    className: "text-xs font-bold",
-                  })}
-                >
-                  {userInitial}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-foreground">
-                    {tenantTitle}
-                  </p>
-                  <p className="truncate text-xs text-muted">
-                    {user?.role ?? "Admin"} · {permissions.length} permisos
-                  </p>
-                </div>
-              </div>
             </div>
 
             <div className="flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -229,11 +197,11 @@ export function DashboardNavbar() {
               <div className="mt-auto border-t border-line pt-4">
                 <div className="rounded-ui border border-line bg-surface p-3">
                   <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-                    <ShieldIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
+                    <ShieldIcon className="h-3.5 w-3.5 shrink-0 text-primary-strong" />
                     <span className="truncate">{user?.email ?? "—"}</span>
                   </div>
                   <p className="mt-1 text-[11px] text-muted">
-                    Estado: {authStatusLabels[status]}
+                    {user?.role ?? "—"}
                   </p>
                   <Button
                     variant="outline"

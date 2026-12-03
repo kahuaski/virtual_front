@@ -120,6 +120,8 @@ describe("useProductList", () => {
       expect(result.current.loading).toBe(false);
     });
 
-    expect(result.current.error).toBe("No se pudo cargar el catálogo.");
+    expect(result.current.error).toBe(
+      "No se pudo cargar la lista de productos.",
+    );
   });
 });

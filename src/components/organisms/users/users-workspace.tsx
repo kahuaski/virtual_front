@@ -97,7 +97,7 @@ export function UsersWorkspace() {
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted">
             Administra las cuentas del panel, crea nuevos integrantes para tu
-            tenant y asigna roles base o personalizados de RBAC.
+            empresa y asigna roles base o personalizados.
           </p>
         </div>
 
@@ -184,12 +184,12 @@ export function UsersWorkspace() {
               </h2>
               <p className="mt-1 text-xs leading-5 text-muted">
                 {isSuperAdmin
-                  ? "Como Super Admin puedes asignar usuarios a cualquier tenant activo y elegir rol base o rol RBAC personalizado."
-                  : "Los nuevos usuarios se vinculan automáticamente a tu tenant con rol Staff o Cliente."}
+                  ? "Como Super Admin puedes asignar usuarios a cualquier empresa activa y elegir rol base o rol personalizado."
+                  : "Los nuevos usuarios se vinculan automáticamente a tu empresa con rol Staff o Cliente."}
               </p>
             </div>
             <Badge variant="primary" size="sm">
-              POST /api/v0/users
+              Nueva cuenta
             </Badge>
           </div>
 
@@ -240,7 +240,7 @@ export function UsersWorkspace() {
             </div>
 
             <div>
-              <Label htmlFor="create-user-tenant">Tenant</Label>
+              <Label htmlFor="create-user-tenant">Empresa</Label>
               {isSuperAdmin ? (
                 tenants.length > 0 ? (
                   <Select
@@ -249,7 +249,7 @@ export function UsersWorkspace() {
                     className="mt-2"
                     {...register("tenantId")}
                   >
-                    <option value="">Selecciona un tenant…</option>
+                    <option value="">Selecciona una empresa…</option>
                     {tenants.map((tenant) => (
                       <option key={tenant.id} value={tenant.id}>
                         {tenant.name} ({tenant.slug})
@@ -259,7 +259,7 @@ export function UsersWorkspace() {
                 ) : (
                   <Input
                     id="create-user-tenant"
-                    placeholder="ID del tenant"
+                    placeholder="ID de la empresa"
                     aria-invalid={Boolean(errors.tenantId)}
                     className="mt-2"
                     {...register("tenantId")}
@@ -337,7 +337,7 @@ export function UsersWorkspace() {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Buscar por email, rol o tenant…"
+              placeholder="Buscar por email, rol o empresa…"
               aria-label="Buscar usuarios"
               className="pl-9"
             />
@@ -356,8 +356,8 @@ export function UsersWorkspace() {
             >
               <option value="ALL">Todos los roles</option>
               <option value="SUPER_ADMIN">Super Admin</option>
-              <option value="TENANT_ADMIN">Admin Tenant</option>
-              <option value="TENANT_STAFF">Staff Tenant</option>
+              <option value="TENANT_ADMIN">Admin Empresa</option>
+              <option value="TENANT_STAFF">Staff Empresa</option>
               <option value="CUSTOMER">Cliente</option>
             </Select>
 
@@ -365,12 +365,12 @@ export function UsersWorkspace() {
               <Select
                 tone="default"
                 controlSize="sm"
-                aria-label="Filtrar usuarios por tenant"
+                aria-label="Filtrar usuarios por empresa"
                 value={tenantFilter}
                 onChange={(event) => setTenantFilter(event.target.value)}
                 className="w-full sm:w-48"
               >
-                <option value="">Todos los tenants</option>
+                <option value="">Todas las empresas</option>
                 {tenants.map((tenant) => (
                   <option key={tenant.id} value={tenant.id}>
                     {tenant.name}
@@ -393,13 +393,13 @@ export function UsersWorkspace() {
         <StateCard
           tone="primary"
           title="Cargando directorio de usuarios"
-          message="Consultando cuentas registradas en /api/v0/users…"
+          message="Obteniendo cuentas registradas…"
         />
       ) : filteredItems.length === 0 ? (
         <StateCard
           tone="default"
           title="Sin usuarios coincidentes"
-          message="Ajusta la búsqueda o crea el primer usuario para este tenant."
+          message="Ajusta la búsqueda o crea el primer usuario para esta empresa."
         />
       ) : (
         <Card padding="none" className="overflow-hidden">

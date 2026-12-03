@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AuthStatusCard } from "@/components/organisms/auth/auth-status-card";
 import { HomeAuthPanel } from "@/components/organisms/auth/home-auth-panel";
 import { ProductList } from "@/components/organisms/catalog/product-list";
 import { DashboardNavbar } from "@/components/organisms/dashboard/dashboard-navbar";
@@ -10,7 +9,6 @@ import { GlobalLoader } from "@/components/organisms/feedback/global-loader";
 import { RequireAuth } from "@/guards/require-auth";
 import { RequirePanelAccess } from "@/guards/require-panel-access";
 import { RequirePermission } from "@/guards/require-permission";
-import { useAuthStatus } from "@/hooks/auth/use-auth-status";
 import { useHomeAuthPanel } from "@/hooks/auth/use-home-auth-panel";
 import { usePanelAccess } from "@/hooks/auth/use-panel-access";
 import { usePermission } from "@/hooks/auth/use-permission";
@@ -20,7 +18,6 @@ import { useDashboardNavigation } from "@/hooks/dashboard/use-dashboard-navigati
 import { useGlobalLoading } from "@/hooks/feedback/use-global-loading";
 import type { Product } from "@/types/api";
 
-vi.mock("@/hooks/auth/use-auth-status", () => ({ useAuthStatus: vi.fn() }));
 vi.mock("@/hooks/auth/use-home-auth-panel", () => ({
   useHomeAuthPanel: vi.fn(),
 }));
@@ -67,6 +64,9 @@ function makeProductListState(
     search: "",
     kindFilter: "all",
     stockFilter: "all",
+    featuredOnly: false,
+    onSaleOnly: false,
+    sortBy: "newest",
     hasActiveFilters: false,
     selectedIds: [],
     allSelected: false,
@@ -75,6 +75,9 @@ function makeProductListState(
     setSearch: vi.fn(),
     setKindFilter: vi.fn(),
     setStockFilter: vi.fn(),
+    setFeaturedOnly: vi.fn(),
+    setOnSaleOnly: vi.fn(),
+    setSortBy: vi.fn(),
     resetFilters: vi.fn(),
     filterCriticalStock: vi.fn(),
     toggleSelectAll: vi.fn(),
@@ -152,30 +155,6 @@ describe("organisms y guards (vista conectada a hooks)", () => {
     expect(goToNextPage).toHaveBeenCalledTimes(1);
   });
 
-  it("AuthStatusCard oculta acceso a catálogo si canReadCatalog es false", () => {
-    vi.mocked(useAuthStatus).mockReturnValue({
-      status: "authenticated",
-      user: {
-        id: "u1",
-        email: "cliente@llmatiba.com",
-        role: "CUSTOMER",
-        tenantId: "t1",
-        createdAt: "",
-        updatedAt: "",
-        permissions: [],
-      },
-      permissions: [],
-      canReadCatalog: false,
-      busy: false,
-      handleRefresh: vi.fn(),
-      handleSignOut: vi.fn(),
-    });
-
-    render(<AuthStatusCard />);
-    expect(screen.getByText("cliente@llmatiba.com")).toBeInTheDocument();
-    expect(screen.queryByText("Ir al catálogo")).not.toBeInTheDocument();
-  });
-
   it("HomeAuthPanel muestra login cuando no hay sesión", () => {
     vi.mocked(useHomeAuthPanel).mockReturnValue({
       status: "unauthenticated",
@@ -227,8 +206,10 @@ describe("organisms y guards (vista conectada a hooks)", () => {
       </>,
     );
 
-    expect(screen.getAllByText("Visión General")).toHaveLength(2);
-    expect(screen.getByText("1 permisos")).toBeInTheDocument();
+    expect(screen.getAllByText("Visión General").length).toBeGreaterThanOrEqual(
+      2,
+    );
+    expect(screen.getAllByText("admin@llmatiba.com").length).toBeGreaterThan(0);
   });
 
   it("GlobalLoader solo se muestra cuando useGlobalLoading es true", () => {

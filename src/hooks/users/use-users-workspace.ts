@@ -22,8 +22,8 @@ const PAGE_LIMIT = 15;
 
 export const userRoleLabels: Record<Role, string> = {
   SUPER_ADMIN: "Super Admin",
-  TENANT_ADMIN: "Admin Tenant",
-  TENANT_STAFF: "Staff Tenant",
+  TENANT_ADMIN: "Admin Empresa",
+  TENANT_STAFF: "Staff Empresa",
   CUSTOMER: "Cliente",
 };
 

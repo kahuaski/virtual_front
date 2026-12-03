@@ -32,21 +32,26 @@ describe("dashboard-navigation", () => {
     expect(withCatalog.map((item) => item.href)).toEqual([
       "/dashboard",
       "/catalog",
+      "/banners",
       "/inventory",
     ]);
     expect(withAllStaff.map((item) => item.href)).toEqual([
       "/dashboard",
       "/catalog",
+      "/banners",
       "/inventory",
       "/orders",
+      "/payments",
       "/reports",
       "/users",
     ]);
     expect(withAllAdmin.map((item) => item.href)).toEqual([
       "/dashboard",
       "/catalog",
+      "/banners",
       "/inventory",
       "/orders",
+      "/payments",
       "/reports",
       "/users",
       "/roles",

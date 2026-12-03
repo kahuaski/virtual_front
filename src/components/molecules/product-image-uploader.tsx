@@ -166,7 +166,7 @@ export function ProductImageUploader({
                 className="flex flex-col gap-3 rounded-ui border border-line bg-surface p-3 shadow-low"
               >
                 <div className="flex items-start gap-3">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-ui border border-line bg-primary-soft/40 text-primary">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-ui border border-line bg-primary-soft/50 text-primary-strong">
                     {draft.previewUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -261,7 +261,7 @@ export function ProductImageUploader({
         </div>
       ) : (
         <div className="flex items-center gap-2.5 rounded-ui border border-line bg-surface p-3 text-xs text-muted">
-          <ImageIcon className="h-4 w-4 shrink-0 text-primary" />
+          <ImageIcon className="h-4 w-4 shrink-0 text-primary-strong" />
           <span>
             Aún no hay imágenes seleccionadas. La primera imagen se guardará
             como principal al crear el producto.

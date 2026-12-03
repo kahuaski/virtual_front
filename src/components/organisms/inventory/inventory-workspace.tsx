@@ -20,7 +20,9 @@ import { Pagination } from "@/components/molecules/pagination";
 import { StateCard } from "@/components/molecules/state-card";
 import {
   manualMovementReasons,
+  manualProductUnitStatuses,
   movementReasonLabels,
+  productUnitStatusLabels,
   resolveProductStockStatus,
   useInventoryWorkspace,
 } from "@/hooks/inventory/use-inventory-workspace";
@@ -28,8 +30,18 @@ import { cn } from "@/lib/ui/cn";
 import { iconBoxStyles, type BadgeVariant } from "@/lib/ui/variants";
 import type {
   ManualInventoryMovementReason,
+  ManualProductUnitStatus,
   ProductStockStatus,
+  ProductUnitStatus,
 } from "@/types/api";
+
+const unitStatusBadges: Record<ProductUnitStatus, BadgeVariant> = {
+  AVAILABLE: "success",
+  RESERVED: "accent",
+  SOLD: "primary",
+  DAMAGED: "danger",
+  RETURNED: "neutral",
+};
 
 const stockStatusBadges: Record<
   ProductStockStatus,
@@ -75,6 +87,18 @@ export function InventoryWorkspace() {
     savingLimits,
     handleRecordMovement,
     handleSaveLimits,
+    units,
+    unitsError,
+    unitCodeInput,
+    setUnitCodeInput,
+    unitPriceInput,
+    setUnitPriceInput,
+    unitCurrencyInput,
+    setUnitCurrencyInput,
+    creatingUnit,
+    updatingUnitId,
+    handleCreateUnit,
+    handleTransitionUnitStatus,
     refresh,
     goToPreviousPage,
     goToNextPage,
@@ -98,12 +122,12 @@ export function InventoryWorkspace() {
             <Select
               tone="default"
               controlSize="sm"
-              aria-label="Filtrar inventario por tenant"
+              aria-label="Filtrar inventario por empresa"
               value={selectedTenantId}
               onChange={(event) => setSelectedTenantId(event.target.value)}
               className="w-full sm:w-52"
             >
-              <option value="">Todos los tenants</option>
+              <option value="">Todas las empresas</option>
               {tenants.map((tenant) => (
                 <option key={tenant.id} value={tenant.id}>
                   {tenant.name} ({tenant.slug})
@@ -351,10 +375,10 @@ export function InventoryWorkspace() {
 
               <div className="space-y-5 p-4 sm:p-5">
                 {selectedProduct.kind === "UNIQUE" ? (
-                  <div className="space-y-3 text-sm">
+                  <div className="space-y-4 text-sm">
                     <p className="text-xs leading-5 text-muted">
-                      Producto seriado (`UNIQUE`): su disponibilidad se controla
-                      por unidades individuales.
+                      Producto seriado (`UNIQUE`): administra sus unidades
+                      físicas individuales y transiciones manuales de estado.
                     </p>
                     <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
                       <div className="rounded-ui border border-line p-2.5">
@@ -381,6 +405,156 @@ export function InventoryWorkspace() {
                           {selectedProduct.availability?.soldUnits ?? 0}
                         </p>
                       </div>
+                    </div>
+
+                    {canWriteCatalog ? (
+                      <div className="space-y-3 border-t border-line pt-4">
+                        <p className="text-xs font-semibold tracking-wider text-primary-strong uppercase">
+                          Registrar nueva unidad física
+                        </p>
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                          <div className="sm:col-span-3">
+                            <Label htmlFor="unit-code-input" size="xs">
+                              Código / Serie
+                            </Label>
+                            <Input
+                              id="unit-code-input"
+                              controlSize="sm"
+                              placeholder="SKU-UNIQ-001"
+                              value={unitCodeInput}
+                              disabled={creatingUnit}
+                              onChange={(event) =>
+                                setUnitCodeInput(event.target.value)
+                              }
+                              className="mt-1"
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <Label htmlFor="unit-price-input" size="xs">
+                              Precio unitario
+                            </Label>
+                            <Input
+                              id="unit-price-input"
+                              controlSize="sm"
+                              placeholder="120.00"
+                              value={unitPriceInput}
+                              disabled={creatingUnit}
+                              onChange={(event) =>
+                                setUnitPriceInput(event.target.value)
+                              }
+                              className="mt-1"
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="unit-currency-input" size="xs">
+                              Divisa
+                            </Label>
+                            <Input
+                              id="unit-currency-input"
+                              controlSize="sm"
+                              maxLength={3}
+                              value={unitCurrencyInput}
+                              disabled={creatingUnit}
+                              onChange={(event) =>
+                                setUnitCurrencyInput(
+                                  event.target.value.toUpperCase(),
+                                )
+                              }
+                              className="mt-1"
+                            />
+                          </div>
+                        </div>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          fullWidth
+                          disabled={creatingUnit}
+                          onClick={handleCreateUnit}
+                        >
+                          {creatingUnit
+                            ? "Creando unidad…"
+                            : "Agregar unidad física"}
+                        </Button>
+                      </div>
+                    ) : null}
+
+                    <div className="space-y-2.5 border-t border-line pt-4">
+                      <p className="text-xs font-semibold tracking-wider text-muted uppercase">
+                        Unidades registradas ({units.length})
+                      </p>
+                      {unitsError ? (
+                        <p role="alert" className="text-xs text-danger">
+                          {unitsError}
+                        </p>
+                      ) : units.length === 0 ? (
+                        <p className="text-xs text-muted">
+                          Aún no hay unidades físicas creadas para este
+                          producto.
+                        </p>
+                      ) : (
+                        <ul className="divide-y divide-line rounded-ui border border-line">
+                          {units.map((unit) => {
+                            const canTransition =
+                              canWriteCatalog &&
+                              unit.status !== "RESERVED" &&
+                              unit.status !== "SOLD";
+
+                            return (
+                              <li
+                                key={unit.id}
+                                className="flex flex-col gap-2 px-3 py-2.5 text-xs"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <p className="truncate font-mono font-bold text-foreground">
+                                      {unit.code}
+                                    </p>
+                                    <p className="text-[11px] text-muted tabular-nums">
+                                      {unit.currency} {unit.unitPriceAmount}
+                                    </p>
+                                  </div>
+                                  <Badge
+                                    variant={unitStatusBadges[unit.status]}
+                                    size="sm"
+                                  >
+                                    {productUnitStatusLabels[unit.status]}
+                                  </Badge>
+                                </div>
+
+                                {canTransition ? (
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {manualProductUnitStatuses.map(
+                                      (nextStatus) => (
+                                        <Button
+                                          key={nextStatus}
+                                          variant={
+                                            unit.status === nextStatus
+                                              ? "primary"
+                                              : "outline"
+                                          }
+                                          size="sm"
+                                          disabled={
+                                            unit.status === nextStatus ||
+                                            updatingUnitId === unit.id
+                                          }
+                                          onClick={() =>
+                                            handleTransitionUnitStatus(
+                                              unit,
+                                              nextStatus as ManualProductUnitStatus,
+                                            )
+                                          }
+                                        >
+                                          {productUnitStatusLabels[nextStatus]}
+                                        </Button>
+                                      ),
+                                    )}
+                                  </div>
+                                ) : null}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
                     </div>
                   </div>
                 ) : (

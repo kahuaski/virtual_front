@@ -11,7 +11,8 @@ export type Permission =
   | "users:create"
   | "billing:read"
   | "reports:read"
-  | "settings:read";
+  | "settings:read"
+  | "checkout:write";
 
 export interface Paginated<T> {
   items: T[];
@@ -204,10 +205,58 @@ export interface ListTenantsParams {
   isActive?: boolean;
 }
 
+export interface TenantPaymentSettings {
+  tenantId: string;
+  whatsappNumber: string;
+  bankDetails: Record<string, unknown>;
+}
+
+export interface UpdateTenantPaymentSettingsInput {
+  tenantId?: string;
+  whatsappNumber?: string;
+  bankDetails?: Record<string, unknown>;
+}
+
 export type ProductKind = "STOCK" | "UNIQUE";
 export type ProductCatalogStatus = "ACTIVE" | "INACTIVE";
 export type ProductStockStatus = "OUT_OF_STOCK" | "LOW" | "IN_STOCK";
 export type ProductSalesStatus = "NONE" | "PENDING_SALE" | "SOLD";
+export type ProductListSort =
+  "newest" | "featured" | "best_selling" | "biggest_discount";
+export type ProductUnitStatus =
+  "AVAILABLE" | "RESERVED" | "SOLD" | "DAMAGED" | "RETURNED";
+export type ManualProductUnitStatus = "AVAILABLE" | "DAMAGED" | "RETURNED";
+
+export interface ProductUnit {
+  id: string;
+  tenantId: string;
+  productId: string;
+  code: string;
+  status: ProductUnitStatus;
+  unitPriceAmount: string;
+  currency: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateProductUnitInput {
+  tenantId?: string;
+  code: string;
+  unitPriceAmount: string;
+  currency: string;
+}
+
+export interface ListProductUnitsParams {
+  tenantId?: string;
+  status?: ProductUnitStatus;
+  page?: number;
+  limit?: number;
+}
+
+export interface TransitionProductUnitStatusInput {
+  tenantId?: string;
+  status: ProductUnitStatus;
+}
 
 export interface ProductImage {
   id: string;
@@ -233,6 +282,10 @@ export interface ProductPricing {
   finalPrice: string;
   currency: string;
   offerId: string;
+  minQuantity?: number;
+  maxUnits?: number | null;
+  remainingOfferUnits?: number | null;
+  badgeText?: string | null;
 }
 
 export interface ProductStatusSummary {
@@ -265,6 +318,8 @@ export interface Product {
   status?: ProductStatusSummary;
   availability?: ProductAvailabilitySummary;
   isActive: boolean;
+  isFeatured?: boolean;
+  featuredPosition?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -273,6 +328,9 @@ export interface ListProductsParams {
   page?: number;
   limit?: number;
   tenantId?: string;
+  featured?: boolean;
+  onSale?: boolean;
+  sort?: ProductListSort;
 }
 
 export interface CreateProductInventoryInput {
@@ -301,6 +359,8 @@ export interface CreateProductInput {
   tenantId?: string;
   kind?: ProductKind;
   isActive?: boolean;
+  isFeatured?: boolean;
+  featuredPosition?: number;
   inventory?: CreateProductInventoryInput | null;
   images?: CreateProductImageInput[];
 }
@@ -311,6 +371,8 @@ export interface UpdateProductInput {
   description?: string;
   kind?: ProductKind;
   isActive?: boolean;
+  isFeatured?: boolean;
+  featuredPosition?: number;
 }
 
 export interface InventoryItem {
@@ -404,6 +466,11 @@ export interface ProductOffer {
   activationMode: OfferActivationMode;
   status: OfferStatus;
   effectiveStatus: OfferStatus;
+  maxUnits?: number | null;
+  soldUnits?: number;
+  remainingUnits?: number | null;
+  minQuantity?: number;
+  badgeText?: string | null;
   timezone: string;
   startsAt: string | null;
   endsAt: string | null;
@@ -428,6 +495,9 @@ export interface CreateOfferInput {
   activationMode: OfferActivationMode;
   tenantId?: string;
   currency?: string | null;
+  maxUnits?: number | null;
+  minQuantity?: number;
+  badgeText?: string | null;
   startsAt?: string | null;
   endsAt?: string | null;
 }
@@ -438,6 +508,9 @@ export interface UpdateOfferInput {
   type?: OfferType;
   value?: string;
   currency?: string | null;
+  maxUnits?: number | null;
+  minQuantity?: number;
+  badgeText?: string | null;
   startsAt?: string | null;
   endsAt?: string | null;
 }
@@ -545,6 +618,25 @@ export type PaymentIntentStatus =
 export type PaymentEvidenceStatus =
   "UNMATCHED" | "MATCHED" | "APPROVED" | "REJECTED";
 
+export interface PaymentIntent {
+  id: string;
+  tenantId: string;
+  orderId: string;
+  provider: PaymentProvider;
+  clientTransactionId: string;
+  providerTransactionId: string | null;
+  amountCents: number;
+  amount: string;
+  currency: string;
+  status: PaymentIntentStatus;
+  responseUrl: string | null;
+  whatsappLink: string | null;
+  confirmedAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PaymentEvidence {
   id: string;
   tenantId: string;
@@ -555,6 +647,7 @@ export interface PaymentEvidence {
   subject: string;
   receivedAt: string;
   amountCents: number;
+  amount?: string;
   currency: string;
   reference: string;
   status: PaymentEvidenceStatus;
@@ -570,6 +663,127 @@ export interface ListTransferEvidencesParams {
   paymentIntentId?: string;
   page?: number;
   limit?: number;
+}
+
+export interface RecordTransferEvidenceInput {
+  tenantId?: string;
+  provider?: string;
+  providerMessageId: string;
+  from: string;
+  subject: string;
+  receivedAt: string;
+  amount: string;
+  currency: string;
+  reference: string;
+  paymentIntentId?: string;
+}
+
+export interface RecordTransferEvidenceResponse {
+  evidence: PaymentEvidence;
+  duplicate: boolean;
+}
+
+export interface ApproveTransferEvidenceInput {
+  tenantId?: string;
+  paymentIntentId: string;
+  amount: string;
+  reference: string;
+}
+
+export interface ApproveTransferEvidenceResponse {
+  evidence: PaymentEvidence;
+  intent: PaymentIntent;
+}
+
+export interface RejectTransferEvidenceInput {
+  tenantId?: string;
+  reason?: string;
+}
+
+export interface RejectTransferEvidenceResponse {
+  evidence: PaymentEvidence;
+}
+
+export interface Banner {
+  id: string;
+  tenantId: string;
+  title: string;
+  imageUrl: string;
+  linkUrl: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  isActive: boolean;
+  currentlyActive: boolean;
+  position: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ListBannersParams {
+  page?: number;
+  limit?: number;
+  activeOnly?: boolean;
+  tenantId?: string;
+}
+
+export interface CreateBannerInput {
+  tenantId?: string;
+  title: string;
+  imageUrl: string;
+  linkUrl?: string | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  isActive?: boolean;
+  position?: number;
+}
+
+export interface UpdateBannerInput {
+  tenantId?: string;
+  title?: string;
+  imageUrl?: string;
+  linkUrl?: string | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  isActive?: boolean;
+  position?: number;
+}
+
+export type NotificationType =
+  | "ORDER_CREATED"
+  | "ORDER_STATUS_CHANGED"
+  | "PAYMENT_APPROVED"
+  | "TRANSFER_EVIDENCE_RECEIVED"
+  | "SALE_NOTE_ISSUED"
+  | "INVENTORY_LOW_STOCK"
+  | "OFFER_QUOTA_LOW"
+  | "OFFER_ENDED"
+  | "PROMOTION_SUGGESTION";
+
+export interface NotificationItem {
+  id: string;
+  tenantId: string;
+  userId: string | null;
+  type: NotificationType;
+  title: string;
+  body: string;
+  metadata: Record<string, unknown> | null;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface ListNotificationsParams {
+  page?: number;
+  limit?: number;
+  unreadOnly?: boolean;
+  tenantId?: string;
+}
+
+export interface PaginatedNotifications extends Paginated<NotificationItem> {
+  unreadCount: number;
+}
+
+export interface MarkAllNotificationsReadResponse {
+  updated: number;
 }
 
 export type SalesReportGroupBy = "day" | "product";
@@ -686,3 +900,62 @@ export interface InventoryMovementReportItem {
 
 export type InventoryMovementsReportResponse =
   Paginated<InventoryMovementReportItem>;
+
+export interface PromotionsInsightsParams {
+  tenantId?: string;
+  days?: number;
+  stagnantMaxSales?: number;
+  minStock?: number;
+  limit?: number;
+}
+
+export interface StagnantProductInsight {
+  productId: string;
+  name: string;
+  slug: string;
+  kind: ProductKind;
+  stock: number;
+  unitsSold: number;
+  hasActiveOffer: boolean;
+  suggestedAction: "CREATE_OFFER" | "MONITOR_OFFER";
+}
+
+export interface BestSellerInsight {
+  productId: string;
+  name: string;
+  slug: string;
+  kind: ProductKind;
+  unitsSold: number;
+  revenue: string;
+  isFeatured: boolean;
+  hasActiveOffer: boolean;
+  suggestedAction: "FEATURE_WITHOUT_DISCOUNT" | "ALREADY_FEATURED";
+}
+
+export interface OfferPerformanceInsight {
+  offerId: string;
+  productId: string;
+  productName: string;
+  name: string;
+  status: string;
+  unitsSoldInPeriod: number;
+  totalSoldUnits: number;
+  maxUnits: number | null;
+  remainingUnits: number | null;
+  grossRevenue: string;
+  totalDiscount: string;
+  netRevenue: string;
+}
+
+export interface PromotionsInsightsResponse {
+  periodDays: number;
+  stagnantProducts: StagnantProductInsight[];
+  bestSellers: BestSellerInsight[];
+  offerPerformance: OfferPerformanceInsight[];
+}
+
+export interface NotifyPromotionsInsightsResponse {
+  notified: boolean;
+  stagnantWithoutOfferCount: number;
+  bestSellersNotFeaturedCount: number;
+}
