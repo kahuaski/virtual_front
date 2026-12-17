@@ -1,4 +1,9 @@
-import { getApiBaseUrl, getHttpAccessToken, http } from "@/lib/http/client";
+import {
+  getApiBaseUrl,
+  getHttpAccessToken,
+  http,
+  refreshHttpAccessToken,
+} from "@/lib/http/client";
 import type {
   ListNotificationsParams,
   MarkAllNotificationsReadResponse,
@@ -28,8 +33,15 @@ export function parseSseEvents(chunk: string): {
   const events: string[] = [];
 
   for (const block of blocks) {
-    const dataLines = block
-      .split("\n")
+    const lines = block.split("\n");
+    const eventLine = lines.find((line) => line.startsWith("event:"));
+    const eventName = eventLine ? eventLine.slice(6).trim() : "";
+
+    if (eventName === "ping") {
+      continue;
+    }
+
+    const dataLines = lines
       .filter((line) => line.startsWith("data:"))
       .map((line) => line.slice(5).trimStart());
 
@@ -75,8 +87,16 @@ export const notificationsService = {
     onNotification,
     onStatusChange,
   }: NotificationStreamHandlers): Promise<void> {
-    const token = getHttpAccessToken();
-    if (!token || typeof fetch === "undefined") {
+    if (typeof fetch === "undefined") {
+      onStatusChange?.(false);
+      return;
+    }
+
+    let token = getHttpAccessToken();
+    if (!token) {
+      token = await refreshHttpAccessToken();
+    }
+    if (!token || signal.aborted) {
       onStatusChange?.(false);
       return;
     }
@@ -86,21 +106,32 @@ export const notificationsService = {
       url.searchParams.set("tenantId", tenantId.trim());
     }
 
-    const headers = new Headers({
-      Accept: "text/event-stream",
-      Authorization: `Bearer ${token}`,
-    });
-    if (tenantId?.trim()) {
-      headers.set("x-tenant-id", tenantId.trim());
-    }
+    const openWithToken = (accessToken: string) => {
+      const headers = new Headers({
+        Accept: "text/event-stream",
+        Authorization: `Bearer ${accessToken}`,
+      });
+      if (tenantId?.trim()) {
+        headers.set("x-tenant-id", tenantId.trim());
+      }
 
-    const response = await fetch(url.toString(), {
-      method: "GET",
-      headers,
-      credentials: "include",
-      cache: "no-store",
-      signal,
-    });
+      return fetch(url.toString(), {
+        method: "GET",
+        headers,
+        credentials: "include",
+        cache: "no-store",
+        signal,
+      });
+    };
+
+    let response = await openWithToken(token);
+
+    if (response.status === 401 && !signal.aborted) {
+      const refreshed = await refreshHttpAccessToken();
+      if (refreshed && !signal.aborted) {
+        response = await openWithToken(refreshed);
+      }
+    }
 
     if (!response.ok || !response.body) {
       onStatusChange?.(false);

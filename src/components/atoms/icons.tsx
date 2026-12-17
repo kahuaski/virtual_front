@@ -312,3 +312,31 @@ export function CreditCardIcon(props: IconProps) {
     </BaseIcon>
   );
 }
+
+export function TrendingUpIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+      <polyline points="16 7 22 7 22 13" />
+    </BaseIcon>
+  );
+}
+
+export function TagIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+      <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
+    </BaseIcon>
+  );
+}
+
+export function LayersIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" />
+      <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" />
+      <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" />
+    </BaseIcon>
+  );
+}

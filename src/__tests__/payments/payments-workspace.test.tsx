@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PaymentsWorkspace } from "@/components/organisms/payments/payments-workspace";
 import { useAuth } from "@/hooks/auth/use-auth";
 import { paymentsService } from "@/services/payments.service";
+import { productImagesService } from "@/services/product-images.service";
 import { tenantsService } from "@/services/tenants.service";
 import type { PaymentEvidence } from "@/types/api";
 
@@ -17,6 +18,12 @@ vi.mock("@/services/payments.service", () => ({
     recordTransferEvidence: vi.fn(),
     approveTransferEvidence: vi.fn(),
     rejectTransferEvidence: vi.fn(),
+  },
+}));
+
+vi.mock("@/services/product-images.service", () => ({
+  productImagesService: {
+    upload: vi.fn(),
   },
 }));
 
@@ -78,11 +85,33 @@ describe("PaymentsWorkspace", () => {
     vi.mocked(tenantsService.getPaymentSettings).mockResolvedValue({
       tenantId: "t1",
       whatsappNumber: "+593991234567",
-      bankDetails: { bankName: "Banco Pichincha", accountNumber: "2200123456" },
+      instructions: "Enviar comprobante al WhatsApp",
+      bankAccounts: [
+        {
+          id: "acc_1",
+          bankName: "Banco Pichincha",
+          accountType: "AHORROS",
+          accountNumber: "2200123456",
+          accountHolder: "Empresa Demo S.A.",
+          taxId: "1790012345001",
+          email: "pagos@empresa.com",
+          qrImageUrl: null,
+          instructions: null,
+          isPrimary: true,
+          isActive: true,
+        },
+      ],
+      bankDetails: {},
+    });
+    vi.mocked(productImagesService.upload).mockResolvedValue({
+      url: "https://cdn.example.com/qr-deuna.png",
+      key: "qr-deuna.png",
+      contentType: "image/png",
+      size: 1024,
     });
   });
 
-  it("permite aprobar una evidencia de transferencia y actualizar ajustes de cobro", async () => {
+  it("permite aprobar una evidencia y gestionar múltiples cuentas bancarias con QR Deuna", async () => {
     const user = userEvent.setup();
 
     vi.mocked(paymentsService.approveTransferEvidence).mockResolvedValue({
@@ -114,7 +143,36 @@ describe("PaymentsWorkspace", () => {
     vi.mocked(tenantsService.updatePaymentSettings).mockResolvedValue({
       tenantId: "t1",
       whatsappNumber: "+593999999999",
-      bankDetails: { bankName: "Banco Guayaquil" },
+      instructions: "Enviar comprobante al WhatsApp",
+      bankAccounts: [
+        {
+          id: "acc_1",
+          bankName: "Banco Pichincha",
+          accountType: "AHORROS",
+          accountNumber: "2200123456",
+          accountHolder: "Empresa Demo S.A.",
+          taxId: "1790012345001",
+          email: "pagos@empresa.com",
+          qrImageUrl: null,
+          instructions: null,
+          isPrimary: true,
+          isActive: true,
+        },
+        {
+          id: "acc_deuna",
+          bankName: "Deuna / Banco Pichincha",
+          accountType: "DEUNA_QR",
+          accountNumber: "0991234567",
+          accountHolder: "Empresa Demo S.A.",
+          taxId: null,
+          email: null,
+          qrImageUrl: "https://cdn.example.com/qr-deuna.png",
+          instructions: null,
+          isPrimary: false,
+          isActive: true,
+        },
+      ],
+      bankDetails: {},
     });
 
     render(<PaymentsWorkspace />);
@@ -147,6 +205,19 @@ describe("PaymentsWorkspace", () => {
     const whatsappInput = await screen.findByLabelText("Número de WhatsApp");
     await user.clear(whatsappInput);
     await user.type(whatsappInput, "+593999999999");
+
+    // Agregar una segunda cuenta tipo QR Deuna
+    await user.click(screen.getByRole("button", { name: /Agregar QR Deuna/i }));
+
+    const numberInputs = screen.getAllByPlaceholderText("0991234567");
+    await user.type(numberInputs[0], "0991234567");
+    const holderInputs = screen.getAllByLabelText("Titular de la cuenta");
+    await user.type(holderInputs[1], "Empresa Demo S.A.");
+    const qrUrlInputs = screen.getAllByPlaceholderText(
+      "https://cdn.tudominio.com/qr-deuna.png",
+    );
+    await user.type(qrUrlInputs[1], "https://cdn.example.com/qr-deuna.png");
+
     await user.click(
       screen.getByRole("button", { name: /Guardar configuración de cobro/i }),
     );
@@ -155,6 +226,18 @@ describe("PaymentsWorkspace", () => {
       expect(tenantsService.updatePaymentSettings).toHaveBeenCalledWith(
         expect.objectContaining({
           whatsappNumber: "+593999999999",
+          bankAccounts: expect.arrayContaining([
+            expect.objectContaining({
+              id: "acc_1",
+              bankName: "Banco Pichincha",
+              isPrimary: true,
+            }),
+            expect.objectContaining({
+              accountType: "DEUNA_QR",
+              accountNumber: "0991234567",
+              qrImageUrl: "https://cdn.example.com/qr-deuna.png",
+            }),
+          ]),
         }),
       );
     });

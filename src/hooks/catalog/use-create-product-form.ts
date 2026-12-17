@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { BaseSyntheticEvent } from "react";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { useAuth } from "@/hooks/auth/use-auth";
@@ -20,10 +20,16 @@ import {
   showGlobalSuccess,
   showGlobalValidationAlert,
 } from "@/lib/ui/alerts";
+import { categoriesService } from "@/services/categories.service";
 import { productImagesService } from "@/services/product-images.service";
 import { productsService } from "@/services/products.service";
 import { tenantsService } from "@/services/tenants.service";
-import type { Tenant } from "@/types/api";
+import type {
+  Category,
+  ProductSpecifications,
+  ProductSpecificationValue,
+  Tenant,
+} from "@/types/api";
 
 export interface ProductImageDraft {
   id: string;
@@ -37,6 +43,12 @@ export interface ProductImageDraft {
 export interface UploadProgress {
   current: number;
   total: number;
+}
+
+export interface CustomSpecRow {
+  localKey: string;
+  key: string;
+  value: string;
 }
 
 let draftSequence = 0;
@@ -66,9 +78,12 @@ function collectValidationMessages(
 
   const scalarErrors = [
     errors.tenantId?.message,
+    errors.categoryId?.message,
     errors.name?.message,
     errors.description?.message,
     errors.kind?.message,
+    errors.weightGrams?.message,
+    errors.featuredPosition?.message,
     errors.unitPriceAmount?.message,
     errors.currency?.message,
     errors.stock?.message,
@@ -90,6 +105,11 @@ export function useCreateProductForm() {
 
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [tenantsLoaded, setTenantsLoaded] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [templateSpecValues, setTemplateSpecValues] = useState<
+    Record<string, string | boolean>
+  >({});
+  const [customSpecs, setCustomSpecs] = useState<CustomSpecRow[]>([]);
   const [imageDrafts, setImageDrafts] = useState<ProductImageDraft[]>([]);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(
     null,
@@ -117,6 +137,11 @@ export function useCreateProductForm() {
     name: "tenantId",
   });
 
+  const selectedCategoryId = useWatch({
+    control,
+    name: "categoryId",
+  });
+
   const includeInventory = useWatch({
     control,
     name: "includeInventory",
@@ -127,12 +152,28 @@ export function useCreateProductForm() {
     name: "kind",
   });
 
+  const isFeatured = useWatch({
+    control,
+    name: "isFeatured",
+  });
+
+  const effectiveTenantId = isSuperAdmin
+    ? selectedTenantId?.trim() || ""
+    : (user?.tenantId ?? "");
+
+  const selectedCategory = useMemo(
+    () => categories.find((cat) => cat.id === selectedCategoryId) ?? null,
+    [categories, selectedCategoryId],
+  );
+
   const handleTenantChange = useCallback(
     (nextTenantId: string) => {
       setValue("tenantId", nextTenantId, {
         shouldValidate: true,
         shouldDirty: true,
       });
+      setValue("categoryId", "");
+      setTemplateSpecValues({});
 
       if (nextTenantId.trim()) {
         clearErrors("tenantId");
@@ -140,6 +181,35 @@ export function useCreateProductForm() {
     },
     [clearErrors, setValue],
   );
+
+  const updateTemplateSpec = useCallback(
+    (key: string, value: string | boolean) => {
+      setTemplateSpecValues((prev) => ({ ...prev, [key]: value }));
+    },
+    [],
+  );
+
+  const addCustomSpec = useCallback(() => {
+    setCustomSpecs((prev) => [
+      ...prev,
+      { localKey: `spec-${++draftSequence}`, key: "", value: "" },
+    ]);
+  }, []);
+
+  const updateCustomSpec = useCallback(
+    (localKey: string, field: "key" | "value", value: string) => {
+      setCustomSpecs((prev) =>
+        prev.map((row) =>
+          row.localKey === localKey ? { ...row, [field]: value } : row,
+        ),
+      );
+    },
+    [],
+  );
+
+  const removeCustomSpec = useCallback((localKey: string) => {
+    setCustomSpecs((prev) => prev.filter((row) => row.localKey !== localKey));
+  }, []);
 
   useEffect(() => {
     const urls = objectUrlsRef.current;
@@ -179,6 +249,35 @@ export function useCreateProductForm() {
       active = false;
     };
   }, [isSuperAdmin]);
+
+  useEffect(() => {
+    if (!effectiveTenantId) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    categoriesService
+      .list(
+        {
+          tenantId: isSuperAdmin ? effectiveTenantId : undefined,
+          activeOnly: true,
+        },
+        controller.signal,
+      )
+      .then((response) => {
+        if (!controller.signal.aborted && response?.items) {
+          setCategories(response.items);
+        }
+      })
+      .catch(() => {
+        // Non-blocking: product creation works even without categories
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [effectiveTenantId, isSuperAdmin]);
 
   const handleFilesSelected = useCallback(
     (fileList: FileList | File[]) => {
@@ -384,9 +483,43 @@ export function useCreateProductForm() {
           altText: draft.altText,
         }));
 
+      const specifications: ProductSpecifications = {};
+      const schemaFields = selectedCategory?.attributeSchema?.fields ?? [];
+      for (const field of schemaFields) {
+        const rawVal = templateSpecValues[field.key];
+        if (field.type === "boolean") {
+          if (typeof rawVal === "boolean") {
+            specifications[field.key] = rawVal;
+          }
+          continue;
+        }
+        if (typeof rawVal === "string" && rawVal.trim().length > 0) {
+          if (field.type === "number") {
+            const parsedNum = Number(rawVal.trim());
+            specifications[field.key] = Number.isNaN(parsedNum)
+              ? rawVal.trim()
+              : parsedNum;
+          } else {
+            specifications[field.key] = rawVal.trim();
+          }
+        }
+      }
+
+      for (const row of customSpecs) {
+        const specKey = row.key.trim();
+        const specVal = row.value.trim();
+        if (specKey && specVal) {
+          specifications[specKey] = specVal as ProductSpecificationValue;
+        }
+      }
+
       const payload = toCreateProductInput(
         { ...values, images: finalImages },
-        { isSuperAdmin },
+        {
+          isSuperAdmin,
+          specifications:
+            Object.keys(specifications).length > 0 ? specifications : undefined,
+        },
       );
 
       try {
@@ -400,7 +533,15 @@ export function useCreateProductForm() {
         reportUnexpectedError(caught);
       }
     },
-    [imageDrafts, isSuperAdmin, router, setError],
+    [
+      customSpecs,
+      imageDrafts,
+      isSuperAdmin,
+      router,
+      selectedCategory,
+      setError,
+      templateSpecValues,
+    ],
   );
 
   const onInvalidSubmit = useCallback(
@@ -426,10 +567,15 @@ export function useCreateProductForm() {
     isSubmitting,
     includeInventory,
     productKind,
+    isFeatured: Boolean(isFeatured),
     isSuperAdmin,
     selectedTenantId: selectedTenantId ?? "",
     tenants,
     loadingTenants,
+    categories,
+    selectedCategory,
+    templateSpecValues,
+    customSpecs,
     imageDrafts,
     pendingImagesCount,
     uploadProgress,
@@ -438,6 +584,10 @@ export function useCreateProductForm() {
     manualImageUrl,
     maxImages: MAX_PRODUCT_IMAGES,
     handleTenantChange,
+    updateTemplateSpec,
+    addCustomSpec,
+    updateCustomSpec,
+    removeCustomSpec,
     setManualImageUrl,
     handleFilesSelected,
     handleAddManualUrl,

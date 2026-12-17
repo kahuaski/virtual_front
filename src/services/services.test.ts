@@ -3,6 +3,8 @@ import { http } from "@/lib/http/client";
 import {
   authService,
   bannersService,
+  categoriesService,
+  integrationsService,
   inventoryService,
   notificationsService,
   offersService,
@@ -10,6 +12,7 @@ import {
   paymentsService,
   productImagesService,
   productUnitsService,
+  productVariantsService,
   productsService,
   rbacService,
   reportsService,
@@ -37,8 +40,11 @@ describe("services", () => {
   it("expone todos los servicios desde el índice", () => {
     expect(services.auth).toBe(authService);
     expect(services.banners).toBe(bannersService);
+    expect(services.categories).toBe(categoriesService);
+    expect(services.integrations).toBe(integrationsService);
     expect(services.products).toBe(productsService);
     expect(services.productUnits).toBe(productUnitsService);
+    expect(services.productVariants).toBe(productVariantsService);
     expect(services.rbac).toBe(rbacService);
     expect(services.productImages).toBe(productImagesService);
     expect(services.inventory).toBe(inventoryService);
@@ -425,6 +431,180 @@ describe("services", () => {
           headers: { "x-tenant-id": "t1" },
         },
       );
+    });
+
+    it("consulta los 4 endpoints de analítica (funnel, acquisition, product-rotation, heatmap)", async () => {
+      await reportsService.analyticsFunnel({ tenantId: "t1" });
+      await reportsService.analyticsAcquisition({ tenantId: "t1" });
+      await reportsService.analyticsProductRotation({
+        tenantId: "t1",
+        limit: 10,
+      });
+      await reportsService.analyticsActivityHeatmap({
+        tenantId: "t1",
+        timezoneOffsetMinutes: -300,
+      });
+
+      expect(http.get).toHaveBeenCalledWith("/reports/analytics/funnel", {
+        params: { tenantId: "t1" },
+        headers: { "x-tenant-id": "t1" },
+        signal: undefined,
+      });
+      expect(http.get).toHaveBeenCalledWith("/reports/analytics/acquisition", {
+        params: { tenantId: "t1" },
+        headers: { "x-tenant-id": "t1" },
+        signal: undefined,
+      });
+      expect(http.get).toHaveBeenCalledWith(
+        "/reports/analytics/product-rotation",
+        {
+          params: { tenantId: "t1", limit: 10 },
+          headers: { "x-tenant-id": "t1" },
+          signal: undefined,
+        },
+      );
+      expect(http.get).toHaveBeenCalledWith(
+        "/reports/analytics/activity-heatmap",
+        {
+          params: { tenantId: "t1", timezoneOffsetMinutes: -300 },
+          headers: { "x-tenant-id": "t1" },
+          signal: undefined,
+        },
+      );
+    });
+
+    it("opera categoriesService y productVariantsService (CRUD y bulk)", async () => {
+      await categoriesService.list({ tenantId: "t1", activeOnly: true });
+      await categoriesService.create({
+        tenantId: "t1",
+        name: "Ropa",
+        attributeSchema: {
+          fields: [{ key: "color", label: "Color", type: "color" }],
+        },
+      });
+      await categoriesService.update("cat-1", { tenantId: "t1", name: "Moda" });
+      await categoriesService.remove("cat-1", "t1");
+
+      await productVariantsService.list("prod-1", "t1");
+      await productVariantsService.create("prod-1", {
+        tenantId: "t1",
+        sku: "CAM-NEG-M",
+        options: { Color: "Negro", Talla: "M" },
+        unitPriceAmount: "25.00",
+        currency: "USD",
+        stock: 10,
+      });
+      await productVariantsService.bulkCreate("prod-1", {
+        tenantId: "t1",
+        items: [
+          {
+            sku: "CAM-BLA-S",
+            options: { Color: "Blanco", Talla: "S" },
+            unitPriceAmount: "25.00",
+            currency: "USD",
+          },
+        ],
+      });
+      await productVariantsService.update("prod-1", "var-1", {
+        tenantId: "t1",
+        stock: 15,
+      });
+      await productVariantsService.remove("prod-1", "var-1", "t1");
+
+      expect(http.get).toHaveBeenCalledWith("/categories", {
+        params: { tenantId: "t1", activeOnly: true },
+        headers: { "x-tenant-id": "t1" },
+        signal: undefined,
+      });
+      expect(http.post).toHaveBeenCalledWith("/categories", {
+        body: expect.objectContaining({ tenantId: "t1", name: "Ropa" }),
+        headers: { "x-tenant-id": "t1" },
+      });
+      expect(http.patch).toHaveBeenCalledWith("/categories/cat-1", {
+        body: { tenantId: "t1", name: "Moda" },
+        headers: { "x-tenant-id": "t1" },
+      });
+      expect(http.delete).toHaveBeenCalledWith("/categories/cat-1", {
+        params: { tenantId: "t1" },
+        headers: { "x-tenant-id": "t1" },
+      });
+      expect(http.post).toHaveBeenCalledWith("/products/prod-1/variants/bulk", {
+        body: expect.objectContaining({ tenantId: "t1" }),
+        headers: { "x-tenant-id": "t1" },
+      });
+      expect(http.patch).toHaveBeenCalledWith(
+        "/products/prod-1/variants/var-1",
+        {
+          body: { tenantId: "t1", stock: 15 },
+          headers: { "x-tenant-id": "t1" },
+        },
+      );
+      expect(http.delete).toHaveBeenCalledWith(
+        "/products/prod-1/variants/var-1",
+        {
+          params: { tenantId: "t1" },
+          headers: { "x-tenant-id": "t1" },
+        },
+      );
+    });
+
+    it("opera productsService.bulkUpsert e integrationsService (catalog-sources y api-keys)", async () => {
+      await productsService.bulkUpsert({
+        tenantId: "t1",
+        externalSource: "EXCEL",
+        autoCreateCategories: true,
+        dryRun: true,
+        items: [
+          {
+            externalId: "SKU-1",
+            name: "Camiseta",
+            description: "Algodón",
+            inventory: { unitPriceAmount: "19.90", currency: "USD", stock: 5 },
+          },
+        ],
+      });
+      await integrationsService.listCatalogSources("t1");
+      await integrationsService.createCatalogSource({
+        tenantId: "t1",
+        name: "ERP",
+        sourceKey: "ERP_MAIN",
+        endpointUrl: "https://erp.example.com/products",
+      });
+      await integrationsService.runCatalogSync("src-1", {
+        tenantId: "t1",
+        dryRun: false,
+      });
+      await integrationsService.listApiKeys("t1");
+      await integrationsService.createApiKey({
+        tenantId: "t1",
+        name: "Odoo",
+        scopes: ["catalog:read", "catalog:write"],
+      });
+      await integrationsService.revokeApiKey("key-1", "t1");
+
+      expect(http.post).toHaveBeenCalledWith("/products/bulk", {
+        headers: { "x-tenant-id": "t1" },
+        body: expect.objectContaining({
+          tenantId: "t1",
+          externalSource: "EXCEL",
+          dryRun: true,
+        }),
+      });
+      expect(http.post).toHaveBeenCalledWith(
+        "/integrations/catalog-sources/src-1/sync",
+        {
+          body: { tenantId: "t1", dryRun: false },
+          headers: { "x-tenant-id": "t1" },
+        },
+      );
+      expect(http.post).toHaveBeenCalledWith("/integrations/api-keys", {
+        body: expect.objectContaining({ tenantId: "t1", name: "Odoo" }),
+        headers: { "x-tenant-id": "t1" },
+      });
+      expect(http.delete).toHaveBeenCalledWith("/integrations/api-keys/key-1", {
+        params: { tenantId: "t1" },
+        headers: { "x-tenant-id": "t1" },
+      });
     });
   });
 });

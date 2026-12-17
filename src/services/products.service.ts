@@ -1,5 +1,7 @@
 import { http } from "@/lib/http/client";
 import type {
+  BulkUpsertProductsInput,
+  BulkUpsertProductsReport,
   CreateProductInput,
   ListProductsParams,
   Paginated,
@@ -21,8 +23,21 @@ export const productsService = {
     });
   },
 
-  getById(id: string, signal?: AbortSignal): Promise<Product> {
-    return http.get<Product>(`/products/${encodeURIComponent(id)}`, { signal });
+  getById(
+    id: string,
+    signal?: AbortSignal,
+    tenantId?: string,
+  ): Promise<Product> {
+    const normalizedTenant = tenantId?.trim() || undefined;
+    return http.get<Product>(`/products/${encodeURIComponent(id)}`, {
+      ...(normalizedTenant
+        ? {
+            params: { tenantId: normalizedTenant },
+            headers: { "x-tenant-id": normalizedTenant },
+          }
+        : {}),
+      signal,
+    });
   },
 
   create(input: CreateProductInput): Promise<Product> {
@@ -35,7 +50,21 @@ export const productsService = {
   },
 
   update(id: string, input: UpdateProductInput): Promise<Product> {
+    const tenantId = input.tenantId?.trim() || undefined;
+
     return http.patch<Product>(`/products/${encodeURIComponent(id)}`, {
+      ...(tenantId ? { headers: { "x-tenant-id": tenantId } } : {}),
+      body: input,
+    });
+  },
+
+  bulkUpsert(
+    input: BulkUpsertProductsInput,
+  ): Promise<BulkUpsertProductsReport> {
+    const tenantId = input.tenantId?.trim() || undefined;
+
+    return http.post<BulkUpsertProductsReport>("/products/bulk", {
+      headers: tenantId ? { "x-tenant-id": tenantId } : undefined,
       body: input,
     });
   },

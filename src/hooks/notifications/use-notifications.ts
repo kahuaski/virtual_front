@@ -65,37 +65,70 @@ export function useNotifications() {
     }
 
     const controller = new AbortController();
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let retryDelayMs = 3_000;
+    let hadConnectedOnce = false;
 
-    notificationsService
-      .connectStream({
-        signal: controller.signal,
-        onStatusChange: (connected) => {
-          if (!controller.signal.aborted) {
+    const connect = () => {
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      notificationsService
+        .connectStream({
+          signal: controller.signal,
+          onStatusChange: (connected) => {
+            if (controller.signal.aborted) {
+              return;
+            }
             setStreamConnected(connected);
+            if (connected) {
+              retryDelayMs = 3_000;
+              if (hadConnectedOnce) {
+                setReloadKey((current) => current + 1);
+              }
+              hadConnectedOnce = true;
+            }
+          },
+          onNotification: (incoming) => {
+            if (controller.signal.aborted) {
+              return;
+            }
+
+            setItems((prev) => {
+              if (prev.some((item) => item.id === incoming.id)) {
+                return prev;
+              }
+              return [incoming, ...prev].slice(0, 30);
+            });
+            setUnreadCount((count) => count + (incoming.readAt ? 0 : 1));
+            showGlobalSuccess(incoming.body, incoming.title);
+          },
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setStreamConnected(false);
           }
-        },
-        onNotification: (incoming) => {
+        })
+        .finally(() => {
           if (controller.signal.aborted) {
             return;
           }
-
-          setItems((prev) => {
-            if (prev.some((item) => item.id === incoming.id)) {
-              return prev;
-            }
-            return [incoming, ...prev].slice(0, 30);
-          });
-          setUnreadCount((count) => count + (incoming.readAt ? 0 : 1));
-          showGlobalSuccess(incoming.body, incoming.title);
-        },
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
           setStreamConnected(false);
-        }
-      });
+          const delay = retryDelayMs;
+          retryDelayMs = Math.min(retryDelayMs * 2, 30_000);
+          reconnectTimer = setTimeout(connect, delay);
+        });
+    };
 
-    return () => controller.abort();
+    connect();
+
+    return () => {
+      controller.abort();
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+      }
+    };
   }, [isAuthenticated]);
 
   useEffect(() => {

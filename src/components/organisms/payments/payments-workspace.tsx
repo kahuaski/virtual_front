@@ -8,10 +8,14 @@ import {
   BanIcon,
   BuildingIcon,
   CheckCircleIcon,
+  CreditCardIcon,
   FileTextIcon,
   PlusIcon,
   RefreshIcon,
   ShieldIcon,
+  StarIcon,
+  TrashIcon,
+  UploadIcon,
   XIcon,
 } from "@/components/atoms/icons";
 import { Input } from "@/components/atoms/input";
@@ -22,13 +26,14 @@ import { KpiCard } from "@/components/molecules/kpi-card";
 import { Pagination } from "@/components/molecules/pagination";
 import { StateCard } from "@/components/molecules/state-card";
 import {
+  bankAccountTypeLabels,
   evidenceStatusLabels,
   formatEvidenceAmount,
   usePaymentsWorkspace,
 } from "@/hooks/payments/use-payments-workspace";
 import { cn } from "@/lib/ui/cn";
 import { surfacePanelStyles, type BadgeVariant } from "@/lib/ui/variants";
-import type { PaymentEvidenceStatus } from "@/types/api";
+import type { BankAccountType, PaymentEvidenceStatus } from "@/types/api";
 
 const evidenceStatusVariant: Record<PaymentEvidenceStatus, BadgeVariant> = {
   UNMATCHED: "accent",
@@ -105,8 +110,15 @@ export function PaymentsWorkspace() {
     savingSettings,
     whatsappNumber,
     setWhatsappNumber,
-    bankForm,
-    updateBankField,
+    generalInstructions,
+    setGeneralInstructions,
+    bankAccounts,
+    uploadingQrKey,
+    addBankAccount,
+    removeBankAccount,
+    updateBankAccountField,
+    setPrimaryBankAccount,
+    handleUploadQrImage,
     handleSavePaymentSettings,
     refresh,
     goToPreviousPage,
@@ -653,8 +665,9 @@ export function PaymentsWorkspace() {
                 Configuración de cobros de la empresa
               </h2>
               <p className="mt-1 text-xs leading-5 text-muted">
-                Estos datos se muestran al cliente al iniciar una transferencia
-                y generan automáticamente el enlace de WhatsApp (`wa.me`).
+                Configura el WhatsApp oficial, múltiples cuentas bancarias y
+                códigos QR Deuna. El cliente elegirá a qué banco transferir en
+                el checkout.
               </p>
             </div>
             <Badge variant={canEditSettings ? "primary" : "neutral"} size="sm">
@@ -670,135 +683,415 @@ export function PaymentsWorkspace() {
               message="Obteniendo configuración bancaria y de WhatsApp…"
             />
           ) : (
-            <form
-              onSubmit={handleSavePaymentSettings}
-              className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-            >
-              <div>
-                <Label htmlFor="settings-whatsapp">Número de WhatsApp</Label>
-                <Input
-                  id="settings-whatsapp"
-                  placeholder="+593991234567"
-                  disabled={!canEditSettings}
-                  value={whatsappNumber}
-                  onChange={(event) => setWhatsappNumber(event.target.value)}
-                  className="mt-1.5"
-                />
+            <form onSubmit={handleSavePaymentSettings} className="space-y-6">
+              <div className="grid grid-cols-1 gap-4 rounded-ui border border-line bg-primary-soft/15 p-4 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="settings-whatsapp">Número de WhatsApp</Label>
+                  <Input
+                    id="settings-whatsapp"
+                    placeholder="+593991234567"
+                    disabled={!canEditSettings}
+                    value={whatsappNumber}
+                    onChange={(event) => setWhatsappNumber(event.target.value)}
+                    className="mt-1.5"
+                  />
+                  <p className="mt-1 text-[11px] text-muted">
+                    Usado para generar el enlace automático de confirmación por
+                    WhatsApp.
+                  </p>
+                </div>
+
+                <div>
+                  <Label htmlFor="settings-general-instructions">
+                    Instrucciones generales de transferencia
+                  </Label>
+                  <Textarea
+                    id="settings-general-instructions"
+                    rows={2}
+                    placeholder="Incluye el número de orden en la referencia y envía el comprobante por WhatsApp."
+                    disabled={!canEditSettings}
+                    value={generalInstructions}
+                    onChange={(event) =>
+                      setGeneralInstructions(event.target.value)
+                    }
+                    className="mt-1.5"
+                  />
+                </div>
               </div>
 
-              <div>
-                <Label htmlFor="settings-bank">Banco</Label>
-                <Input
-                  id="settings-bank"
-                  placeholder="Banco Pichincha / Guayaquil / Produbanco"
-                  disabled={!canEditSettings}
-                  value={bankForm.bankName}
-                  onChange={(event) =>
-                    updateBankField("bankName", event.target.value)
-                  }
-                  className="mt-1.5"
-                />
-              </div>
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-foreground">
+                      Cuentas bancarias y QR Deuna ({bankAccounts.length})
+                    </h3>
+                    <p className="text-xs text-muted">
+                      Las cuentas activas aparecen en la tienda; la cuenta
+                      principal se muestra primero.
+                    </p>
+                  </div>
 
-              <div>
-                <Label htmlFor="settings-account-type">Tipo de cuenta</Label>
-                <Input
-                  id="settings-account-type"
-                  placeholder="Ahorros / Corriente"
-                  disabled={!canEditSettings}
-                  value={bankForm.accountType}
-                  onChange={(event) =>
-                    updateBankField("accountType", event.target.value)
-                  }
-                  className="mt-1.5"
-                />
-              </div>
+                  {canEditSettings ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => addBankAccount("AHORROS")}
+                      >
+                        <PlusIcon className="h-3.5 w-3.5" />
+                        Agregar cuenta bancaria
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => addBankAccount("DEUNA_QR")}
+                      >
+                        <CreditCardIcon className="h-3.5 w-3.5" />
+                        Agregar QR Deuna
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
 
-              <div>
-                <Label htmlFor="settings-account-number">
-                  Número de cuenta
-                </Label>
-                <Input
-                  id="settings-account-number"
-                  placeholder="2200123456"
-                  disabled={!canEditSettings}
-                  value={bankForm.accountNumber}
-                  onChange={(event) =>
-                    updateBankField("accountNumber", event.target.value)
-                  }
-                  className="mt-1.5"
-                />
-              </div>
+                {bankAccounts.length === 0 ? (
+                  <StateCard
+                    tone="default"
+                    title="Sin cuentas bancarias configuradas"
+                    message="Agrega al menos una cuenta bancaria o QR Deuna para que los clientes puedan pagarte por transferencia."
+                  />
+                ) : (
+                  <div className="space-y-4">
+                    {bankAccounts.map((account, index) => {
+                      const isDeuna = account.accountType === "DEUNA_QR";
+                      const isUploadingQr = uploadingQrKey === account.localKey;
 
-              <div>
-                <Label htmlFor="settings-holder">Titular de la cuenta</Label>
-                <Input
-                  id="settings-holder"
-                  placeholder="Nombre o razón social"
-                  disabled={!canEditSettings}
-                  value={bankForm.accountHolder}
-                  onChange={(event) =>
-                    updateBankField("accountHolder", event.target.value)
-                  }
-                  className="mt-1.5"
-                />
-              </div>
+                      return (
+                        <div
+                          key={account.localKey}
+                          className={cn(
+                            "space-y-4 rounded-ui border p-4 transition-colors",
+                            account.isPrimary
+                              ? "border-primary bg-primary-soft/20"
+                              : "border-line bg-surface",
+                            !account.isActive && "opacity-75",
+                          )}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-xs font-bold tracking-wider text-muted uppercase">
+                                Cuenta #{index + 1}
+                              </span>
+                              <Badge
+                                variant={isDeuna ? "accent" : "primary"}
+                                size="sm"
+                              >
+                                {bankAccountTypeLabels[account.accountType]}
+                              </Badge>
+                              {account.isPrimary ? (
+                                <Badge variant="success" size="sm">
+                                  <StarIcon className="h-3 w-3" />
+                                  Principal
+                                </Badge>
+                              ) : null}
+                              {!account.isActive ? (
+                                <Badge variant="neutral" size="sm">
+                                  Inactiva
+                                </Badge>
+                              ) : null}
+                            </div>
 
-              <div>
-                <Label htmlFor="settings-tax-id">Cédula / RUC</Label>
-                <Input
-                  id="settings-tax-id"
-                  placeholder="1790012345001"
-                  disabled={!canEditSettings}
-                  value={bankForm.taxId}
-                  onChange={(event) =>
-                    updateBankField("taxId", event.target.value)
-                  }
-                  className="mt-1.5"
-                />
-              </div>
+                            {canEditSettings ? (
+                              <div className="flex flex-wrap items-center gap-2">
+                                {!account.isPrimary ? (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                      setPrimaryBankAccount(account.localKey)
+                                    }
+                                  >
+                                    <StarIcon className="h-3.5 w-3.5" />
+                                    Marcar principal
+                                  </Button>
+                                ) : null}
 
-              <div className="sm:col-span-2">
-                <Label htmlFor="settings-qr">
-                  URL de imagen QR (Deuna / Banca móvil, opcional)
-                </Label>
-                <Input
-                  id="settings-qr"
-                  type="url"
-                  placeholder="https://cdn.tudominio.com/qr-deuna.png"
-                  disabled={!canEditSettings}
-                  value={bankForm.qrUrl}
-                  onChange={(event) =>
-                    updateBankField("qrUrl", event.target.value)
-                  }
-                  className="mt-1.5"
-                />
-              </div>
+                                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-ui border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-foreground">
+                                  <input
+                                    type="checkbox"
+                                    checked={account.isActive}
+                                    onChange={(event) =>
+                                      updateBankAccountField(
+                                        account.localKey,
+                                        "isActive",
+                                        event.target.checked,
+                                      )
+                                    }
+                                    className="h-3.5 w-3.5 cursor-pointer accent-primary"
+                                  />
+                                  Activa
+                                </label>
 
-              <div className="sm:col-span-2">
-                <Label htmlFor="settings-instructions">
-                  Instrucciones adicionales para el cliente
-                </Label>
-                <Textarea
-                  id="settings-instructions"
-                  rows={2}
-                  placeholder="Incluye el número de orden en la referencia y envía el comprobante por WhatsApp."
-                  disabled={!canEditSettings}
-                  value={bankForm.instructions}
-                  onChange={(event) =>
-                    updateBankField("instructions", event.target.value)
-                  }
-                  className="mt-1.5"
-                />
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Eliminar cuenta ${index + 1}`}
+                                  onClick={() =>
+                                    removeBankAccount(account.localKey)
+                                  }
+                                  className="text-danger hover:bg-danger/10 hover:text-danger"
+                                >
+                                  <TrashIcon className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            ) : null}
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                            <div>
+                              <Label htmlFor={`bank-name-${account.localKey}`}>
+                                Banco o billetera
+                              </Label>
+                              <Input
+                                id={`bank-name-${account.localKey}`}
+                                placeholder={
+                                  isDeuna
+                                    ? "Deuna / Banco Pichincha"
+                                    : "Banco Pichincha / Guayaquil / Produbanco"
+                                }
+                                disabled={!canEditSettings}
+                                value={account.bankName}
+                                onChange={(event) =>
+                                  updateBankAccountField(
+                                    account.localKey,
+                                    "bankName",
+                                    event.target.value,
+                                  )
+                                }
+                                className="mt-1.5"
+                              />
+                            </div>
+
+                            <div>
+                              <Label htmlFor={`bank-type-${account.localKey}`}>
+                                Tipo de cuenta
+                              </Label>
+                              <Select
+                                id={`bank-type-${account.localKey}`}
+                                tone="default"
+                                controlSize="sm"
+                                disabled={!canEditSettings}
+                                value={account.accountType}
+                                onChange={(event) =>
+                                  updateBankAccountField(
+                                    account.localKey,
+                                    "accountType",
+                                    event.target.value as BankAccountType,
+                                  )
+                                }
+                                className="mt-1.5"
+                              >
+                                <option value="AHORROS">
+                                  Cuenta de ahorros
+                                </option>
+                                <option value="CORRIENTE">
+                                  Cuenta corriente
+                                </option>
+                                <option value="DEUNA_QR">
+                                  QR Deuna / Billetera
+                                </option>
+                                <option value="OTRO">Otro método</option>
+                              </Select>
+                            </div>
+
+                            <div>
+                              <Label
+                                htmlFor={`bank-number-${account.localKey}`}
+                              >
+                                {isDeuna
+                                  ? "Celular / Cuenta Deuna"
+                                  : "Número de cuenta"}
+                              </Label>
+                              <Input
+                                id={`bank-number-${account.localKey}`}
+                                placeholder={
+                                  isDeuna ? "0991234567" : "2200123456"
+                                }
+                                disabled={!canEditSettings}
+                                value={account.accountNumber}
+                                onChange={(event) =>
+                                  updateBankAccountField(
+                                    account.localKey,
+                                    "accountNumber",
+                                    event.target.value,
+                                  )
+                                }
+                                className="mt-1.5"
+                              />
+                            </div>
+
+                            <div>
+                              <Label
+                                htmlFor={`bank-holder-${account.localKey}`}
+                              >
+                                Titular de la cuenta
+                              </Label>
+                              <Input
+                                id={`bank-holder-${account.localKey}`}
+                                placeholder="Nombre o razón social"
+                                disabled={!canEditSettings}
+                                value={account.accountHolder}
+                                onChange={(event) =>
+                                  updateBankAccountField(
+                                    account.localKey,
+                                    "accountHolder",
+                                    event.target.value,
+                                  )
+                                }
+                                className="mt-1.5"
+                              />
+                            </div>
+
+                            <div>
+                              <Label htmlFor={`bank-tax-${account.localKey}`}>
+                                Cédula / RUC (opcional)
+                              </Label>
+                              <Input
+                                id={`bank-tax-${account.localKey}`}
+                                placeholder="1790012345001"
+                                disabled={!canEditSettings}
+                                value={account.taxId}
+                                onChange={(event) =>
+                                  updateBankAccountField(
+                                    account.localKey,
+                                    "taxId",
+                                    event.target.value,
+                                  )
+                                }
+                                className="mt-1.5"
+                              />
+                            </div>
+
+                            <div>
+                              <Label htmlFor={`bank-email-${account.localKey}`}>
+                                Correo para comprobantes (opcional)
+                              </Label>
+                              <Input
+                                id={`bank-email-${account.localKey}`}
+                                type="email"
+                                placeholder="pagos@tuempresa.com"
+                                disabled={!canEditSettings}
+                                value={account.email}
+                                onChange={(event) =>
+                                  updateBankAccountField(
+                                    account.localKey,
+                                    "email",
+                                    event.target.value,
+                                  )
+                                }
+                                className="mt-1.5"
+                              />
+                            </div>
+
+                            <div className="sm:col-span-2 lg:col-span-2">
+                              <Label htmlFor={`bank-qr-${account.localKey}`}>
+                                URL de imagen QR (Deuna / Banca móvil, opcional)
+                              </Label>
+                              <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
+                                <Input
+                                  id={`bank-qr-${account.localKey}`}
+                                  type="url"
+                                  placeholder="https://cdn.tudominio.com/qr-deuna.png"
+                                  disabled={!canEditSettings}
+                                  value={account.qrImageUrl}
+                                  onChange={(event) =>
+                                    updateBankAccountField(
+                                      account.localKey,
+                                      "qrImageUrl",
+                                      event.target.value,
+                                    )
+                                  }
+                                  className="flex-1"
+                                />
+                                {canEditSettings ? (
+                                  <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-ui border border-line bg-surface px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary-line hover:bg-primary-soft/30">
+                                    <UploadIcon className="h-3.5 w-3.5" />
+                                    {isUploadingQr ? "Subiendo…" : "Subir QR"}
+                                    <input
+                                      type="file"
+                                      accept="image/png,image/jpeg,image/webp"
+                                      disabled={isUploadingQr}
+                                      className="sr-only"
+                                      onChange={(event) => {
+                                        const file =
+                                          event.target.files?.[0] ?? null;
+                                        event.target.value = "";
+                                        void handleUploadQrImage(
+                                          account.localKey,
+                                          file,
+                                        );
+                                      }}
+                                    />
+                                  </label>
+                                ) : null}
+                              </div>
+                            </div>
+
+                            <div className="flex items-end">
+                              {account.qrImageUrl ? (
+                                <div className="flex items-center gap-3 rounded-ui border border-line bg-surface p-2">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={account.qrImageUrl}
+                                    alt={`QR de ${account.bankName || "cuenta"}`}
+                                    className="h-14 w-14 rounded-ui border border-line bg-white object-contain"
+                                  />
+                                  <span className="text-[11px] font-medium text-muted">
+                                    Vista previa QR
+                                  </span>
+                                </div>
+                              ) : null}
+                            </div>
+
+                            <div className="sm:col-span-2 lg:col-span-3">
+                              <Label
+                                htmlFor={`bank-instructions-${account.localKey}`}
+                              >
+                                Nota específica de esta cuenta (opcional)
+                              </Label>
+                              <Input
+                                id={`bank-instructions-${account.localKey}`}
+                                placeholder="Ej. Escanea el QR desde la app Deuna y coloca tu número de orden."
+                                disabled={!canEditSettings}
+                                value={account.instructions}
+                                onChange={(event) =>
+                                  updateBankAccountField(
+                                    account.localKey,
+                                    "instructions",
+                                    event.target.value,
+                                  )
+                                }
+                                className="mt-1.5"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               {canEditSettings ? (
-                <div className="flex justify-end border-t border-line pt-4 sm:col-span-2">
+                <div className="flex justify-end border-t border-line pt-4">
                   <Button
                     type="submit"
                     variant="primary"
                     size="sm"
-                    disabled={savingSettings}
+                    disabled={savingSettings || uploadingQrKey !== null}
                   >
                     <CheckCircleIcon className="h-3.5 w-3.5" />
                     {savingSettings

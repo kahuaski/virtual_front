@@ -1,5 +1,9 @@
 import { z } from "zod";
-import type { CreateProductInput } from "@/types/api";
+import type {
+  CreateProductInput,
+  ProductSpecifications,
+  ProductVariantOptionDefinition,
+} from "@/types/api";
 
 export const ALLOWED_IMAGE_MIME_TYPES = [
   "image/jpeg",
@@ -13,6 +17,7 @@ export const MAX_PRODUCT_IMAGES = 10;
 const DECIMAL_PRICE_REGEX = /^\d+(\.\d{1,2})?$/;
 const CURRENCY_CODE_REGEX = /^[A-Z]{3}$/;
 const NON_NEGATIVE_INT_REGEX = /^\d+$/;
+const POSITIVE_INT_REGEX = /^[1-9]\d*$/;
 
 export function validateImageFile(file: File): string | null {
   const isAllowedType = (
@@ -60,6 +65,7 @@ export const productImageItemSchema = z.object({
 export const createProductSchema = z
   .object({
     tenantId: z.string().trim().optional(),
+    categoryId: z.string().trim().optional(),
     name: z
       .string()
       .trim()
@@ -71,7 +77,10 @@ export const createProductSchema = z
       .min(1, "La descripción es obligatoria")
       .max(2000, "La descripción no puede superar 2000 caracteres"),
     kind: z.enum(["STOCK", "UNIQUE"]),
+    weightGrams: z.string().trim().optional(),
     isActive: z.boolean(),
+    isFeatured: z.boolean().optional(),
+    featuredPosition: z.string().trim().optional(),
     includeInventory: z.boolean(),
     unitPriceAmount: z.string().trim(),
     currency: z.string().trim(),
@@ -84,6 +93,25 @@ export const createProductSchema = z
       ),
   })
   .superRefine((data, ctx) => {
+    if (data.weightGrams && !POSITIVE_INT_REGEX.test(data.weightGrams)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["weightGrams"],
+        message: "El peso debe ser un número entero positivo en gramos",
+      });
+    }
+
+    if (
+      data.featuredPosition &&
+      !NON_NEGATIVE_INT_REGEX.test(data.featuredPosition)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["featuredPosition"],
+        message: "La posición destacada debe ser un entero mayor o igual a 0",
+      });
+    }
+
     if (!data.includeInventory) {
       return;
     }
@@ -117,10 +145,14 @@ export type CreateProductFormValues = z.infer<typeof createProductSchema>;
 
 export const createProductDefaultValues: CreateProductFormValues = {
   tenantId: "",
+  categoryId: "",
   name: "",
   description: "",
   kind: "STOCK",
+  weightGrams: "",
   isActive: true,
+  isFeatured: false,
+  featuredPosition: "0",
   includeInventory: true,
   unitPriceAmount: "",
   currency: "USD",
@@ -130,7 +162,11 @@ export const createProductDefaultValues: CreateProductFormValues = {
 
 export function toCreateProductInput(
   values: CreateProductFormValues,
-  options: { isSuperAdmin: boolean },
+  options: {
+    isSuperAdmin: boolean;
+    specifications?: ProductSpecifications | null;
+    variantOptions?: ProductVariantOptionDefinition[] | null;
+  },
 ): CreateProductInput {
   const payload: CreateProductInput = {
     name: values.name.trim(),
@@ -145,6 +181,33 @@ export function toCreateProductInput(
 
   if (options.isSuperAdmin && values.tenantId?.trim()) {
     payload.tenantId = values.tenantId.trim();
+  }
+
+  if (values.categoryId?.trim()) {
+    payload.categoryId = values.categoryId.trim();
+  }
+
+  if (values.weightGrams?.trim()) {
+    payload.weightGrams = Number(values.weightGrams.trim());
+  }
+
+  if (values.isFeatured) {
+    payload.isFeatured = true;
+    const pos = Number(values.featuredPosition?.trim() || "0");
+    if (Number.isInteger(pos) && pos >= 0) {
+      payload.featuredPosition = pos;
+    }
+  }
+
+  if (
+    options.specifications &&
+    Object.keys(options.specifications).length > 0
+  ) {
+    payload.specifications = options.specifications;
+  }
+
+  if (options.variantOptions && options.variantOptions.length > 0) {
+    payload.variantOptions = options.variantOptions;
   }
 
   if (values.includeInventory) {

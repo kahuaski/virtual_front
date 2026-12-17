@@ -14,6 +14,9 @@ import {
   LogOutIcon,
   PackageIcon,
   ShieldIcon,
+  TagIcon,
+  TrendingUpIcon,
+  UploadIcon,
   UsersIcon,
 } from "@/components/atoms/icons";
 import { NavLink } from "@/components/molecules/nav-link";
@@ -27,10 +30,13 @@ import { iconBoxStyles } from "@/lib/ui/variants";
 const navIcons: Record<DashboardNavIcon, React.ReactNode> = {
   dashboard: <LayoutGridIcon className="h-4 w-4" />,
   catalog: <PackageIcon className="h-4 w-4" />,
+  categories: <TagIcon className="h-4 w-4" />,
+  integrations: <UploadIcon className="h-4 w-4" />,
   banners: <ImageIcon className="h-4 w-4" />,
   inventory: <ArrowUpDownIcon className="h-4 w-4" />,
   orders: <ClipboardListIcon className="h-4 w-4" />,
   payments: <CreditCardIcon className="h-4 w-4" />,
+  analytics: <TrendingUpIcon className="h-4 w-4" />,
   reports: <BarChartIcon className="h-4 w-4" />,
   users: <UsersIcon className="h-4 w-4" />,
   roles: <KeyIcon className="h-4 w-4" />,

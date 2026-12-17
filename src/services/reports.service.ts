@@ -1,5 +1,12 @@
 import { http } from "@/lib/http/client";
 import type {
+  AnalyticsAcquisitionResponse,
+  AnalyticsFunnelResponse,
+  AnalyticsHeatmapParams,
+  AnalyticsHeatmapResponse,
+  AnalyticsProductRotationParams,
+  AnalyticsProductRotationResponse,
+  AnalyticsRangeParams,
   InventoryMovementsReportParams,
   InventoryMovementsReportResponse,
   InventoryReportParams,
@@ -75,6 +82,59 @@ export const reportsService = {
       {
         params,
         headers: tenantHeader(params.tenantId),
+      },
+    );
+  },
+
+  analyticsFunnel(
+    params: AnalyticsRangeParams = {},
+    signal?: AbortSignal,
+  ): Promise<AnalyticsFunnelResponse> {
+    return http.get<AnalyticsFunnelResponse>("/reports/analytics/funnel", {
+      params,
+      headers: tenantHeader(params.tenantId),
+      signal,
+    });
+  },
+
+  analyticsAcquisition(
+    params: AnalyticsRangeParams = {},
+    signal?: AbortSignal,
+  ): Promise<AnalyticsAcquisitionResponse> {
+    return http.get<AnalyticsAcquisitionResponse>(
+      "/reports/analytics/acquisition",
+      {
+        params,
+        headers: tenantHeader(params.tenantId),
+        signal,
+      },
+    );
+  },
+
+  analyticsProductRotation(
+    params: AnalyticsProductRotationParams = {},
+    signal?: AbortSignal,
+  ): Promise<AnalyticsProductRotationResponse> {
+    return http.get<AnalyticsProductRotationResponse>(
+      "/reports/analytics/product-rotation",
+      {
+        params,
+        headers: tenantHeader(params.tenantId),
+        signal,
+      },
+    );
+  },
+
+  analyticsActivityHeatmap(
+    params: AnalyticsHeatmapParams = {},
+    signal?: AbortSignal,
+  ): Promise<AnalyticsHeatmapResponse> {
+    return http.get<AnalyticsHeatmapResponse>(
+      "/reports/analytics/activity-heatmap",
+      {
+        params,
+        headers: tenantHeader(params.tenantId),
+        signal,
       },
     );
   },

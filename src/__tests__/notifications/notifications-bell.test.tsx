@@ -67,9 +67,9 @@ describe("NotificationsBell y parseSseEvents", () => {
     vi.mocked(notificationsService.connectStream).mockResolvedValue();
   });
 
-  it("parsea correctamente frames SSE completos y parciales", () => {
+  it("parsea correctamente frames SSE completos, ignora heartbeats ping y conserva parciales", () => {
     const parsed = parseSseEvents(
-      'data: {"id":"1"}\n\ndata: {"id":"2"}\n\ndata: {"incompleto',
+      'event: ping\ndata: {"ts":"2026-12-03T00:00:00.000Z"}\n\nid: 1\ndata: {"id":"1"}\n\ndata: {"id":"2"}\n\ndata: {"incompleto',
     );
     expect(parsed.events).toEqual(['{"id":"1"}', '{"id":"2"}']);
     expect(parsed.rest).toBe('data: {"incompleto');

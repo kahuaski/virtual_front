@@ -366,12 +366,24 @@ export function OrdersWorkspace() {
                               ? ` · desc. -${item.discountAmount}`
                               : ""}
                           </p>
+                          {item.productVariantId ? (
+                            <p className="mt-0.5 truncate font-mono text-[10px] text-primary-strong">
+                              Variante: {item.productVariantId}
+                            </p>
+                          ) : null}
                         </div>
-                        {item.productUnitId ? (
-                          <Badge variant="neutral" size="sm">
-                            UNIQUE
-                          </Badge>
-                        ) : null}
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {item.productVariantId ? (
+                            <Badge variant="primary" size="sm">
+                              VARIANTE
+                            </Badge>
+                          ) : null}
+                          {item.productUnitId ? (
+                            <Badge variant="neutral" size="sm">
+                              UNIQUE
+                            </Badge>
+                          ) : null}
+                        </div>
                       </li>
                     ))}
                   </ul>

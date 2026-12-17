@@ -64,6 +64,14 @@ export function getHttpAccessToken(): string | null {
   return config.getAccessToken();
 }
 
+export async function refreshHttpAccessToken(): Promise<string | null> {
+  if (!config.refreshAccessToken) {
+    return null;
+  }
+
+  return config.refreshAccessToken();
+}
+
 function buildUrl(path: string, params?: object): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const url = new URL(`${config.baseUrl}${normalizedPath}`);

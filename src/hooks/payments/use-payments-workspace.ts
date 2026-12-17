@@ -2,20 +2,27 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/auth/use-auth";
+import { validateImageFile } from "@/lib/schemas/create-product-schema";
 import {
   reportUnexpectedError,
   showGlobalSuccess,
   showGlobalValidationAlert,
 } from "@/lib/ui/alerts";
 import { paymentsService } from "@/services/payments.service";
+import { productImagesService } from "@/services/product-images.service";
 import { tenantsService } from "@/services/tenants.service";
 import type {
+  BankAccountType,
   PaymentEvidence,
   PaymentEvidenceStatus,
   Tenant,
+  TenantBankAccount,
+  TenantBankAccountInput,
+  TenantPaymentSettings,
 } from "@/types/api";
 
 const PAGE_LIMIT = 15;
+const MAX_BANK_ACCOUNTS = 20;
 
 export type PaymentsWorkspaceTab = "evidences" | "settings";
 
@@ -26,32 +33,146 @@ export const evidenceStatusLabels: Record<PaymentEvidenceStatus, string> = {
   REJECTED: "Rechazada",
 };
 
-export interface BankDetailsFormState {
+export const bankAccountTypeLabels: Record<BankAccountType, string> = {
+  AHORROS: "Cuenta de ahorros",
+  CORRIENTE: "Cuenta corriente",
+  DEUNA_QR: "QR Deuna / Billetera",
+  OTRO: "Otro método",
+};
+
+export interface BankAccountDraft {
+  localKey: string;
+  id?: string;
   bankName: string;
-  accountType: string;
+  accountType: BankAccountType;
   accountNumber: string;
   accountHolder: string;
   taxId: string;
-  qrUrl: string;
+  email: string;
+  qrImageUrl: string;
   instructions: string;
+  isPrimary: boolean;
+  isActive: boolean;
+}
+
+let draftCounter = 0;
+function nextAccountKey(): string {
+  draftCounter += 1;
+  return `bank-draft-${draftCounter}`;
 }
 
 function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-function extractBankForm(
-  bankDetails: Record<string, unknown>,
-): BankDetailsFormState {
+function normalizeLegacyAccountType(raw: unknown): BankAccountType {
+  if (typeof raw !== "string") {
+    return "AHORROS";
+  }
+  const upper = raw.trim().toUpperCase();
+  if (upper === "CORRIENTE" || upper === "CHECKING") {
+    return "CORRIENTE";
+  }
+  if (upper === "DEUNA" || upper === "DEUNA_QR" || upper === "QR") {
+    return "DEUNA_QR";
+  }
+  if (upper === "OTRO") {
+    return "OTRO";
+  }
+  return "AHORROS";
+}
+
+function toBankAccountDraft(account: TenantBankAccount): BankAccountDraft {
   return {
-    bankName: asString(bankDetails.bankName ?? bankDetails.bank),
-    accountType: asString(bankDetails.accountType),
-    accountNumber: asString(bankDetails.accountNumber ?? bankDetails.account),
-    accountHolder: asString(bankDetails.accountHolder ?? bankDetails.holder),
-    taxId: asString(bankDetails.taxId ?? bankDetails.identification),
-    qrUrl: asString(bankDetails.qrUrl ?? bankDetails.deunaQrUrl),
-    instructions: asString(bankDetails.instructions),
+    localKey: account.id || nextAccountKey(),
+    id: account.id,
+    bankName: account.bankName,
+    accountType: account.accountType,
+    accountNumber: account.accountNumber,
+    accountHolder: account.accountHolder,
+    taxId: account.taxId ?? "",
+    email: account.email ?? "",
+    qrImageUrl: account.qrImageUrl ?? "",
+    instructions: account.instructions ?? "",
+    isPrimary: account.isPrimary,
+    isActive: account.isActive,
   };
+}
+
+function extractAccountsFromSettings(settings: TenantPaymentSettings): {
+  instructions: string;
+  accounts: BankAccountDraft[];
+} {
+  const topInstructions =
+    typeof settings.instructions === "string"
+      ? settings.instructions
+      : asString(settings.bankDetails?.instructions);
+
+  if (Array.isArray(settings.bankAccounts)) {
+    return {
+      instructions: topInstructions,
+      accounts: settings.bankAccounts.map(toBankAccountDraft),
+    };
+  }
+
+  const raw = settings.bankDetails ?? {};
+  const legacyBankName = asString(raw.bankName ?? raw.bank);
+  const legacyNumber = asString(raw.accountNumber ?? raw.account ?? raw.number);
+
+  if (legacyBankName || legacyNumber) {
+    return {
+      instructions: topInstructions,
+      accounts: [
+        {
+          localKey: "acc_primary",
+          id: "acc_primary",
+          bankName: legacyBankName,
+          accountType: normalizeLegacyAccountType(raw.accountType ?? raw.type),
+          accountNumber: legacyNumber,
+          accountHolder: asString(raw.accountHolder ?? raw.holder ?? raw.owner),
+          taxId: asString(raw.taxId ?? raw.ruc ?? raw.identification),
+          email: asString(raw.email),
+          qrImageUrl: asString(raw.qrImageUrl ?? raw.qrUrl ?? raw.deunaQrUrl),
+          instructions: "",
+          isPrimary: true,
+          isActive: true,
+        },
+      ],
+    };
+  }
+
+  return {
+    instructions: topInstructions,
+    accounts: [],
+  };
+}
+
+function createEmptyAccountDraft(
+  preset: BankAccountType,
+  isPrimary: boolean,
+): BankAccountDraft {
+  return {
+    localKey: nextAccountKey(),
+    bankName: preset === "DEUNA_QR" ? "Deuna / Banco Pichincha" : "",
+    accountType: preset,
+    accountNumber: "",
+    accountHolder: "",
+    taxId: "",
+    email: "",
+    qrImageUrl: "",
+    instructions: "",
+    isPrimary,
+    isActive: true,
+  };
+}
+
+function isValidHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 export function formatEvidenceAmount(evidence: PaymentEvidence): string {
@@ -105,24 +226,15 @@ export function usePaymentsWorkspace() {
   const [recPaymentIntentId, setRecPaymentIntentId] = useState("");
   const [recordingEvidence, setRecordingEvidence] = useState(false);
 
-  // Tenant payment settings
+  // Tenant payment settings (WI-048: multiple bank accounts + Deuna QR)
   const [settingsLoadedKey, setSettingsLoadedKey] = useState<string | null>(
     null,
   );
   const [savingSettings, setSavingSettings] = useState(false);
   const [whatsappNumber, setWhatsappNumber] = useState("");
-  const [rawBankDetails, setRawBankDetails] = useState<Record<string, unknown>>(
-    {},
-  );
-  const [bankForm, setBankForm] = useState<BankDetailsFormState>({
-    bankName: "",
-    accountType: "",
-    accountNumber: "",
-    accountHolder: "",
-    taxId: "",
-    qrUrl: "",
-    instructions: "",
-  });
+  const [generalInstructions, setGeneralInstructions] = useState("");
+  const [bankAccounts, setBankAccounts] = useState<BankAccountDraft[]>([]);
+  const [uploadingQrKey, setUploadingQrKey] = useState<string | null>(null);
 
   const effectiveTenantId = isSuperAdmin
     ? selectedTenantId
@@ -209,9 +321,10 @@ export function usePaymentsWorkspace() {
       )
       .then((settings) => {
         if (!controller.signal.aborted) {
+          const parsed = extractAccountsFromSettings(settings);
           setWhatsappNumber(settings.whatsappNumber);
-          setRawBankDetails(settings.bankDetails ?? {});
-          setBankForm(extractBankForm(settings.bankDetails ?? {}));
+          setGeneralInstructions(parsed.instructions);
+          setBankAccounts(parsed.accounts);
           setSettingsLoadedKey(currentSettingsKey);
         }
       })
@@ -444,11 +557,93 @@ export function usePaymentsWorkspace() {
     ],
   );
 
-  const updateBankField = useCallback(
-    (field: keyof BankDetailsFormState, value: string) => {
-      setBankForm((prev) => ({ ...prev, [field]: value }));
+  const addBankAccount = useCallback((preset: BankAccountType = "AHORROS") => {
+    setBankAccounts((prev) => {
+      if (prev.length >= MAX_BANK_ACCOUNTS) {
+        showGlobalValidationAlert([
+          `Puedes configurar hasta ${MAX_BANK_ACCOUNTS} cuentas bancarias por empresa.`,
+        ]);
+        return prev;
+      }
+      const hasPrimary = prev.some((account) => account.isPrimary);
+      return [...prev, createEmptyAccountDraft(preset, !hasPrimary)];
+    });
+  }, []);
+
+  const removeBankAccount = useCallback((localKey: string) => {
+    setBankAccounts((prev) => {
+      const next = prev.filter((account) => account.localKey !== localKey);
+      if (next.length > 0 && !next.some((account) => account.isPrimary)) {
+        const firstActive = next.find((account) => account.isActive);
+        if (firstActive) {
+          firstActive.isPrimary = true;
+        }
+      }
+      return next;
+    });
+  }, []);
+
+  const updateBankAccountField = useCallback(
+    <K extends keyof BankAccountDraft>(
+      localKey: string,
+      field: K,
+      value: BankAccountDraft[K],
+    ) => {
+      setBankAccounts((prev) =>
+        prev.map((account) => {
+          if (account.localKey !== localKey) {
+            return account;
+          }
+          const updated = { ...account, [field]: value };
+          if (field === "isActive" && value === false) {
+            updated.isPrimary = false;
+          }
+          return updated;
+        }),
+      );
     },
     [],
+  );
+
+  const setPrimaryBankAccount = useCallback((localKey: string) => {
+    setBankAccounts((prev) =>
+      prev.map((account) => ({
+        ...account,
+        isPrimary: account.localKey === localKey,
+        isActive: account.localKey === localKey ? true : account.isActive,
+      })),
+    );
+  }, []);
+
+  const handleUploadQrImage = useCallback(
+    async (localKey: string, file: File | null) => {
+      if (!file || !canEditSettings || !effectiveTenantId) {
+        return;
+      }
+
+      const validationError = validateImageFile(file);
+      if (validationError) {
+        showGlobalValidationAlert([validationError], "Imagen QR inválida");
+        return;
+      }
+
+      setUploadingQrKey(localKey);
+      try {
+        const uploaded = await productImagesService.upload(file, {
+          tenantId: isSuperAdmin ? effectiveTenantId : undefined,
+        });
+        updateBankAccountField(localKey, "qrImageUrl", uploaded.url);
+        showGlobalSuccess(
+          "Imagen QR subida y vinculada a la cuenta.",
+          "QR cargado",
+        );
+      } catch (caught) {
+        reportUnexpectedError(caught);
+      } finally {
+        setUploadingQrKey(null);
+      }
+    },
+    [canEditSettings, effectiveTenantId, isSuperAdmin, updateBankAccountField],
   );
 
   const handleSavePaymentSettings = useCallback(
@@ -459,37 +654,87 @@ export function usePaymentsWorkspace() {
       }
 
       const trimmedPhone = whatsappNumber.trim();
+      const errors: string[] = [];
+
       if (trimmedPhone.length < 6) {
-        showGlobalValidationAlert([
-          "El número de WhatsApp debe tener al menos 6 caracteres.",
-        ]);
+        errors.push("El número de WhatsApp debe tener al menos 6 caracteres.");
+      }
+
+      const preparedAccounts: TenantBankAccountInput[] = [];
+      bankAccounts.forEach((account, index) => {
+        const label = `Cuenta #${index + 1}`;
+        const bankName = account.bankName.trim();
+        const accountNumber = account.accountNumber.trim();
+        const accountHolder = account.accountHolder.trim();
+        const taxId = account.taxId.trim();
+        const email = account.email.trim();
+        const qrImageUrl = account.qrImageUrl.trim();
+        const instructions = account.instructions.trim();
+
+        if (bankName.length < 2) {
+          errors.push(
+            `${label}: indica el nombre del banco o método (mínimo 2 caracteres).`,
+          );
+        }
+        if (accountNumber.length < 4) {
+          errors.push(
+            `${label}: indica el número de cuenta o identificador Deuna (mínimo 4 caracteres).`,
+          );
+        }
+        if (accountHolder.length < 2) {
+          errors.push(
+            `${label}: indica el titular de la cuenta (mínimo 2 caracteres).`,
+          );
+        }
+        if (taxId && taxId.length < 5) {
+          errors.push(
+            `${label}: la cédula/RUC debe tener al menos 5 caracteres.`,
+          );
+        }
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          errors.push(`${label}: el correo de notificaciones no es válido.`);
+        }
+        if (qrImageUrl && !isValidHttpUrl(qrImageUrl)) {
+          errors.push(
+            `${label}: la URL de imagen QR debe ser un enlace http/https válido.`,
+          );
+        }
+
+        preparedAccounts.push({
+          ...(account.id ? { id: account.id } : {}),
+          bankName,
+          accountType: account.accountType,
+          accountNumber,
+          accountHolder,
+          taxId: taxId || null,
+          email: email || null,
+          qrImageUrl: qrImageUrl || null,
+          instructions: instructions || null,
+          isPrimary: account.isPrimary,
+          isActive: account.isActive,
+        });
+      });
+
+      if (errors.length > 0) {
+        showGlobalValidationAlert(errors, "Revisa la configuración de cobro");
         return;
       }
 
       setSavingSettings(true);
       try {
-        const nextBankDetails: Record<string, unknown> = {
-          ...rawBankDetails,
-          bankName: bankForm.bankName.trim(),
-          accountType: bankForm.accountType.trim(),
-          accountNumber: bankForm.accountNumber.trim(),
-          accountHolder: bankForm.accountHolder.trim(),
-          taxId: bankForm.taxId.trim(),
-          qrUrl: bankForm.qrUrl.trim(),
-          instructions: bankForm.instructions.trim(),
-        };
-
         const updated = await tenantsService.updatePaymentSettings({
           tenantId: isSuperAdmin ? effectiveTenantId : undefined,
           whatsappNumber: trimmedPhone,
-          bankDetails: nextBankDetails,
+          instructions: generalInstructions.trim() || null,
+          bankAccounts: preparedAccounts,
         });
 
+        const parsed = extractAccountsFromSettings(updated);
         setWhatsappNumber(updated.whatsappNumber);
-        setRawBankDetails(updated.bankDetails);
-        setBankForm(extractBankForm(updated.bankDetails));
+        setGeneralInstructions(parsed.instructions);
+        setBankAccounts(parsed.accounts);
         showGlobalSuccess(
-          "Configuración de cobros (WhatsApp y datos bancarios) actualizada.",
+          "Configuración de cobros (WhatsApp, cuentas bancarias y QR Deuna) actualizada.",
           "Ajustes guardados",
         );
       } catch (caught) {
@@ -499,11 +744,11 @@ export function usePaymentsWorkspace() {
       }
     },
     [
-      bankForm,
+      bankAccounts,
       canEditSettings,
       effectiveTenantId,
+      generalInstructions,
       isSuperAdmin,
-      rawBankDetails,
       whatsappNumber,
     ],
   );
@@ -571,8 +816,15 @@ export function usePaymentsWorkspace() {
     savingSettings,
     whatsappNumber,
     setWhatsappNumber,
-    bankForm,
-    updateBankField,
+    generalInstructions,
+    setGeneralInstructions,
+    bankAccounts,
+    uploadingQrKey,
+    addBankAccount,
+    removeBankAccount,
+    updateBankAccountField,
+    setPrimaryBankAccount,
+    handleUploadQrImage,
     handleSavePaymentSettings,
     refresh,
     goToPreviousPage,

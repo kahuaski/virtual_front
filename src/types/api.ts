@@ -205,15 +205,49 @@ export interface ListTenantsParams {
   isActive?: boolean;
 }
 
+export type BankAccountType = "AHORROS" | "CORRIENTE" | "DEUNA_QR" | "OTRO";
+
+export interface TenantBankAccount {
+  id: string;
+  bankName: string;
+  accountType: BankAccountType;
+  accountNumber: string;
+  accountHolder: string;
+  taxId: string | null;
+  email: string | null;
+  qrImageUrl: string | null;
+  instructions: string | null;
+  isPrimary: boolean;
+  isActive: boolean;
+}
+
+export interface TenantBankAccountInput {
+  id?: string;
+  bankName: string;
+  accountType?: BankAccountType;
+  accountNumber: string;
+  accountHolder: string;
+  taxId?: string | null;
+  email?: string | null;
+  qrImageUrl?: string | null;
+  instructions?: string | null;
+  isPrimary?: boolean;
+  isActive?: boolean;
+}
+
 export interface TenantPaymentSettings {
   tenantId: string;
   whatsappNumber: string;
+  instructions?: string | null;
+  bankAccounts?: TenantBankAccount[];
   bankDetails: Record<string, unknown>;
 }
 
 export interface UpdateTenantPaymentSettingsInput {
   tenantId?: string;
   whatsappNumber?: string;
+  instructions?: string | null;
+  bankAccounts?: TenantBankAccountInput[];
   bankDetails?: Record<string, unknown>;
 }
 
@@ -305,15 +339,144 @@ export interface ProductAvailabilitySummary {
   soldUnits: number | null;
 }
 
-export interface Product {
+export type CategoryAttributeFieldType =
+  "text" | "number" | "select" | "boolean" | "color";
+
+export interface CategoryAttributeField {
+  key: string;
+  label: string;
+  type: CategoryAttributeFieldType;
+  unit?: string;
+  required?: boolean;
+  isVariantAxis?: boolean;
+  options?: string[];
+}
+
+export interface CategoryAttributeSchema {
+  fields: CategoryAttributeField[];
+}
+
+export interface Category {
   id: string;
   tenantId: string;
   name: string;
   slug: string;
+  description: string | null;
+  attributeSchema: CategoryAttributeSchema | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ListCategoriesParams {
+  tenantId?: string;
+  activeOnly?: boolean;
+}
+
+export interface CreateCategoryInput {
+  tenantId?: string;
+  name: string;
+  slug?: string;
+  description?: string | null;
+  attributeSchema?: CategoryAttributeSchema | null;
+  isActive?: boolean;
+}
+
+export interface UpdateCategoryInput {
+  tenantId?: string;
+  name?: string;
+  slug?: string;
+  description?: string | null;
+  attributeSchema?: CategoryAttributeSchema | null;
+  isActive?: boolean;
+}
+
+export type ProductSpecificationValue = string | number | boolean | null;
+export type ProductSpecifications = Record<string, ProductSpecificationValue>;
+
+export type ProductVariantOptionType = "text" | "color" | "size" | "weight";
+
+export interface ProductVariantOptionValue {
+  label: string;
+  value?: string;
+}
+
+export interface ProductVariantOptionDefinition {
+  name: string;
+  type: ProductVariantOptionType;
+  values: ProductVariantOptionValue[];
+}
+
+export interface ProductVariant {
+  id: string;
+  productId: string;
+  sku: string;
+  title: string;
+  options: Record<string, string>;
+  unitPriceAmount: string;
+  currency: string;
+  stock: number;
+  minStock: number;
+  weightGrams: number | null;
+  imageId: string | null;
+  imageUrl: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateProductVariantItemInput {
+  sku: string;
+  title?: string;
+  options: Record<string, string>;
+  unitPriceAmount: string;
+  currency: string;
+  stock?: number;
+  minStock?: number;
+  weightGrams?: number | null;
+  imageId?: string | null;
+  isActive?: boolean;
+}
+
+export interface CreateProductVariantInput extends CreateProductVariantItemInput {
+  tenantId?: string;
+}
+
+export interface BulkCreateProductVariantsInput {
+  tenantId?: string;
+  items: CreateProductVariantItemInput[];
+}
+
+export interface UpdateProductVariantInput {
+  tenantId?: string;
+  sku?: string;
+  title?: string;
+  options?: Record<string, string>;
+  unitPriceAmount?: string;
+  currency?: string;
+  stock?: number;
+  minStock?: number;
+  weightGrams?: number | null;
+  imageId?: string | null;
+  isActive?: boolean;
+}
+
+export interface Product {
+  id: string;
+  tenantId: string;
+  categoryId?: string | null;
+  externalSource?: string | null;
+  externalId?: string | null;
+  name: string;
+  slug: string;
   description: string;
   kind: ProductKind;
+  weightGrams?: number | null;
+  specifications?: ProductSpecifications | null;
+  variantOptions?: ProductVariantOptionDefinition[] | null;
   images: ProductImage[];
   inventory: ProductInventorySummary | null;
+  variants?: ProductVariant[];
   pricing: ProductPricing | null;
   status?: ProductStatusSummary;
   availability?: ProductAvailabilitySummary;
@@ -357,7 +520,11 @@ export interface CreateProductInput {
   name: string;
   description: string;
   tenantId?: string;
+  categoryId?: string | null;
   kind?: ProductKind;
+  weightGrams?: number | null;
+  specifications?: ProductSpecifications | null;
+  variantOptions?: ProductVariantOptionDefinition[] | null;
   isActive?: boolean;
   isFeatured?: boolean;
   featuredPosition?: number;
@@ -367,9 +534,13 @@ export interface CreateProductInput {
 
 export interface UpdateProductInput {
   tenantId?: string;
+  categoryId?: string | null;
   name?: string;
   description?: string;
   kind?: ProductKind;
+  weightGrams?: number | null;
+  specifications?: ProductSpecifications | null;
+  variantOptions?: ProductVariantOptionDefinition[] | null;
   isActive?: boolean;
   isFeatured?: boolean;
   featuredPosition?: number;
@@ -531,6 +702,7 @@ export interface OrderItem {
   id: string;
   productId: string;
   productUnitId: string | null;
+  productVariantId?: string | null;
   quantity: number;
   unitPrice: string;
   offerId: string | null;
@@ -558,7 +730,15 @@ export interface Order {
 export interface CreateOrderItemInput {
   productId?: string;
   productUnitId?: string;
+  productVariantId?: string;
   quantity?: number;
+}
+
+export interface OrderAttributionInput {
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  referrer?: string;
 }
 
 export interface OrderCustomerInput {
@@ -573,6 +753,7 @@ export interface CreateOrderInput {
   tenantId?: string;
   customerId?: string;
   customer?: OrderCustomerInput;
+  attribution?: OrderAttributionInput;
   items: CreateOrderItemInput[];
 }
 
@@ -958,4 +1139,259 @@ export interface NotifyPromotionsInsightsResponse {
   notified: boolean;
   stagnantWithoutOfferCount: number;
   bestSellersNotFeaturedCount: number;
+}
+
+export interface AnalyticsRangeParams {
+  tenantId?: string;
+  from?: string;
+  to?: string;
+}
+
+export interface AnalyticsProductRotationParams extends AnalyticsRangeParams {
+  limit?: number;
+}
+
+export interface AnalyticsHeatmapParams extends AnalyticsRangeParams {
+  timezoneOffsetMinutes?: number;
+}
+
+export type AnalyticsFunnelStepKey =
+  | "PAGE_VIEW"
+  | "PRODUCT_VIEW"
+  | "ADD_TO_CART"
+  | "CHECKOUT_STARTED"
+  | "ORDER_CREATED"
+  | "ORDER_PAID";
+
+export interface AnalyticsFunnelStep {
+  step: AnalyticsFunnelStepKey;
+  label: string;
+  eventsCount: number;
+  uniqueSessions: number;
+  conversionFromPreviousPercent: number;
+  conversionFromStartPercent: number;
+}
+
+export interface AnalyticsFunnelResponse {
+  from: string;
+  to: string;
+  steps: AnalyticsFunnelStep[];
+  overallConversionPercent: number;
+}
+
+export interface AnalyticsAcquisitionChannel {
+  source: string;
+  uniqueSessions: number;
+  pageViews: number;
+  productClicks: number;
+  addToCarts: number;
+  ordersCount: number;
+  paidOrdersCount: number;
+  revenue: string;
+  conversionRatePercent: number;
+}
+
+export interface AnalyticsAcquisitionResponse {
+  from: string;
+  to: string;
+  currency: string | null;
+  totalSessions: number;
+  totalOrders: number;
+  totalRevenue: string;
+  channels: AnalyticsAcquisitionChannel[];
+}
+
+export interface AnalyticsProductRotationItem {
+  productId: string;
+  name: string;
+  slug: string;
+  kind: ProductKind;
+  views: number;
+  clicks: number;
+  ctrPercent: number;
+  addToCarts: number;
+  unitsSold: number;
+  revenue: string;
+  currentStock: number;
+  rotationIndex: number;
+  estimatedDaysOfStock: number | null;
+  viewToPurchaseRatePercent: number;
+}
+
+export interface AnalyticsProductRotationResponse {
+  from: string;
+  to: string;
+  periodDays: number;
+  items: AnalyticsProductRotationItem[];
+}
+
+export interface AnalyticsHeatmapCell {
+  dayOfWeek: number;
+  hour: number;
+  visits: number;
+  productViews: number;
+  ordersCount: number;
+  intensity: number;
+}
+
+export interface AnalyticsHeatmapResponse {
+  from: string;
+  to: string;
+  timezoneOffsetMinutes: number;
+  totalVisits: number;
+  totalProductViews: number;
+  totalOrders: number;
+  peakDayOfWeek: number | null;
+  peakHour: number | null;
+  cells: AnalyticsHeatmapCell[];
+}
+
+export type BulkProductRowAction =
+  "CREATED" | "UPDATED" | "WOULD_CREATE" | "WOULD_UPDATE" | "FAILED";
+
+export interface BulkProductItemInput {
+  externalId?: string;
+  name: string;
+  description: string;
+  kind?: ProductKind;
+  categoryId?: string | null;
+  categorySlug?: string | null;
+  categoryName?: string | null;
+  weightGrams?: number | null;
+  specifications?: ProductSpecifications | null;
+  variantOptions?: ProductVariantOptionDefinition[] | null;
+  isActive?: boolean;
+  isFeatured?: boolean;
+  featuredPosition?: number;
+  inventory?: CreateProductInventoryInput | null;
+  images?: CreateProductImageInput[];
+  variants?: CreateProductVariantItemInput[];
+}
+
+export interface BulkUpsertProductsInput {
+  tenantId?: string;
+  externalSource?: string;
+  autoCreateCategories?: boolean;
+  dryRun?: boolean;
+  items: BulkProductItemInput[];
+}
+
+export interface BulkUpsertRowReport {
+  index: number;
+  identifier: string;
+  action: BulkProductRowAction;
+  productId?: string;
+  slug?: string;
+  error?: string;
+}
+
+export interface BulkUpsertProductsReport {
+  dryRun: boolean;
+  total: number;
+  created: number;
+  updated: number;
+  failed: number;
+  results: BulkUpsertRowReport[];
+}
+
+export type CatalogSyncAuthType = "NONE" | "BEARER" | "API_KEY_HEADER";
+
+export interface CatalogFieldMapping {
+  externalId?: string;
+  name?: string;
+  description?: string;
+  price?: string;
+  stock?: string;
+  currency?: string;
+  defaultCurrency?: string;
+  defaultStock?: number;
+  categoryName?: string;
+  imageUrl?: string;
+  weightGrams?: string;
+}
+
+export interface CatalogSyncSource {
+  id: string;
+  tenantId: string;
+  name: string;
+  sourceKey: string;
+  endpointUrl: string;
+  authType: CatalogSyncAuthType;
+  authHeaderName: string | null;
+  hasAuthSecret: boolean;
+  itemsPath: string | null;
+  fieldMapping: CatalogFieldMapping | null;
+  autoCreateCategories: boolean;
+  isActive: boolean;
+  lastSyncedAt: string | null;
+  lastSyncStatus: string | null;
+  lastSyncSummary: Record<string, unknown> | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateCatalogSyncSourceInput {
+  tenantId?: string;
+  name: string;
+  sourceKey: string;
+  endpointUrl: string;
+  authType?: CatalogSyncAuthType;
+  authHeaderName?: string | null;
+  authSecret?: string | null;
+  itemsPath?: string | null;
+  fieldMapping?: CatalogFieldMapping | null;
+  autoCreateCategories?: boolean;
+  isActive?: boolean;
+}
+
+export interface UpdateCatalogSyncSourceInput {
+  tenantId?: string;
+  name?: string;
+  endpointUrl?: string;
+  authType?: CatalogSyncAuthType;
+  authHeaderName?: string | null;
+  authSecret?: string | null;
+  itemsPath?: string | null;
+  fieldMapping?: CatalogFieldMapping | null;
+  autoCreateCategories?: boolean;
+  isActive?: boolean;
+}
+
+export interface RunCatalogSyncInput {
+  tenantId?: string;
+  dryRun?: boolean;
+}
+
+export interface RunCatalogSyncResponse {
+  sourceId: string;
+  sourceKey: string;
+  fetchedCount: number;
+  report: BulkUpsertProductsReport;
+}
+
+export type TenantApiKeyScope = "catalog:read" | "catalog:write";
+
+export interface TenantApiKey {
+  id: string;
+  tenantId: string;
+  name: string;
+  keyPrefix: string;
+  scopes: TenantApiKeyScope[];
+  isActive: boolean;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface CreateTenantApiKeyInput {
+  tenantId?: string;
+  name: string;
+  scopes?: TenantApiKeyScope[];
+  expiresAt?: string | null;
+}
+
+export interface CreateTenantApiKeyResponse {
+  apiKey: TenantApiKey;
+  plainKey: string;
 }

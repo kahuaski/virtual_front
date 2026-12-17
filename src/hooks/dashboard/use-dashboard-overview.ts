@@ -18,6 +18,7 @@ export interface DashboardQuickLink {
     | "inventory"
     | "orders"
     | "payments"
+    | "analytics"
     | "reports"
     | "users"
     | "roles";
@@ -80,8 +81,17 @@ const quickLinksConfig: DashboardQuickLink[] = [
     requiredPermission: "sales:read",
   },
   {
-    href: "/reports",
+    href: "/analytics",
     eyebrow: "Analítica",
+    title: "Embudo y redes sociales",
+    description:
+      "Visualiza conversión, tráfico por Instagram/TikTok, rotación de productos y horarios pico.",
+    icon: "analytics",
+    requiredPermission: "reports:read",
+  },
+  {
+    href: "/reports",
+    eyebrow: "Reportes",
     title: "Reportes operativos",
     description:
       "Consulta ingresos netos, valoración de stock y Kardex consolidado por empresa.",

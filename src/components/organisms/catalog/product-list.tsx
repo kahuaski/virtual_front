@@ -12,6 +12,7 @@ import {
   PlusIcon,
   RefreshIcon,
   SearchIcon,
+  UploadIcon,
 } from "@/components/atoms/icons";
 import { Input } from "@/components/atoms/input";
 import { Select } from "@/components/atoms/select";
@@ -99,15 +100,26 @@ export function ProductList() {
             Actualizar
           </Button>
           {canWriteCatalog ? (
-            <ButtonLink
-              href="/catalog/new"
-              variant="primary"
-              size="sm"
-              className="flex-1 sm:flex-none"
-            >
-              <PlusIcon className="h-3.5 w-3.5" />
-              Nuevo Producto
-            </ButtonLink>
+            <>
+              <ButtonLink
+                href="/integrations"
+                variant="secondary"
+                size="sm"
+                className="flex-1 sm:flex-none"
+              >
+                <UploadIcon className="h-3.5 w-3.5" />
+                Carga masiva
+              </ButtonLink>
+              <ButtonLink
+                href="/catalog/new"
+                variant="primary"
+                size="sm"
+                className="flex-1 sm:flex-none"
+              >
+                <PlusIcon className="h-3.5 w-3.5" />
+                Nuevo Producto
+              </ButtonLink>
+            </>
           ) : null}
         </div>
       </div>

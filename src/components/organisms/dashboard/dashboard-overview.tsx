@@ -18,6 +18,7 @@ import {
   RefreshIcon,
   ShieldIcon,
   SparklesIcon,
+  TrendingUpIcon,
   UsersIcon,
 } from "@/components/atoms/icons";
 import { KpiCard } from "@/components/molecules/kpi-card";
@@ -40,6 +41,7 @@ const quickLinkIcons: Record<DashboardQuickLink["icon"], React.ReactNode> = {
   inventory: <ArrowUpDownIcon className="h-5 w-5" />,
   orders: <ClipboardListIcon className="h-5 w-5" />,
   payments: <CreditCardIcon className="h-5 w-5" />,
+  analytics: <TrendingUpIcon className="h-5 w-5" />,
   reports: <BarChartIcon className="h-5 w-5" />,
   users: <UsersIcon className="h-5 w-5" />,
   roles: <KeyIcon className="h-5 w-5" />,
