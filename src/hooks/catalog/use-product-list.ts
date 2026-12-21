@@ -5,6 +5,7 @@ import { getStockHealth } from "@/components/molecules/stock-bar";
 import { reportUnexpectedError } from "@/lib/ui/alerts";
 import { AuthContext } from "@/providers/auth-provider";
 import { productsService } from "@/services/products.service";
+import { useRealtimeResourceVersion } from "@/store/realtime-sync-store";
 import type { Product, ProductKind, ProductListSort } from "@/types/api";
 
 const DEFAULT_PAGE_SIZE = 12;
@@ -28,6 +29,7 @@ export function useProductList(pageSize = DEFAULT_PAGE_SIZE) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
+  const productsSyncVersion = useRealtimeResourceVersion("products");
 
   const [search, setSearch] = useState("");
   const [kindFilter, setKindFilter] = useState<KindFilter>("all");
@@ -97,7 +99,15 @@ export function useProductList(pageSize = DEFAULT_PAGE_SIZE) {
     return () => {
       controller.abort();
     };
-  }, [featuredOnly, onSaleOnly, page, pageSize, reloadTick, sortBy]);
+  }, [
+    featuredOnly,
+    onSaleOnly,
+    page,
+    pageSize,
+    productsSyncVersion,
+    reloadTick,
+    sortBy,
+  ]);
 
   const stats = useMemo<ProductListStats>(() => {
     let optimalCount = 0;

@@ -5,6 +5,7 @@ import { getStockHealth } from "@/components/molecules/stock-bar";
 import { useAuth } from "@/hooks/auth/use-auth";
 import { reportUnexpectedError } from "@/lib/ui/alerts";
 import { productsService } from "@/services/products.service";
+import { useRealtimeResourceVersion } from "@/store/realtime-sync-store";
 import type { Permission, Product, Role } from "@/types/api";
 
 export interface DashboardQuickLink {
@@ -135,6 +136,7 @@ export function useDashboardOverview() {
   const { user, permissions, status, hasPermission, refreshSession } =
     useAuth();
   const [refreshing, setRefreshing] = useState(false);
+  const productsSyncVersion = useRealtimeResourceVersion("products");
   const canReadCatalog =
     status === "authenticated" && hasPermission("catalog:read");
 
@@ -183,7 +185,7 @@ export function useDashboardOverview() {
     return () => {
       controller.abort();
     };
-  }, [canReadCatalog]);
+  }, [canReadCatalog, productsSyncVersion]);
 
   const catalogSnapshot = useMemo<CatalogSnapshot>(() => {
     const criticalCount = catalogState.items.filter((product) => {

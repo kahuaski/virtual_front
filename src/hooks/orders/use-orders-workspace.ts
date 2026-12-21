@@ -6,6 +6,7 @@ import { reportUnexpectedError, showGlobalSuccess } from "@/lib/ui/alerts";
 import { ordersService } from "@/services/orders.service";
 import { saleNotesService } from "@/services/sale-notes.service";
 import { tenantsService } from "@/services/tenants.service";
+import { useRealtimeResourceVersion } from "@/store/realtime-sync-store";
 import type { Order, OrderStatus, SaleNote, Tenant } from "@/types/api";
 
 const PAGE_LIMIT = 10;
@@ -38,6 +39,7 @@ export function useOrdersWorkspace() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
+  const ordersSyncVersion = useRealtimeResourceVersion("orders");
 
   const [ordersState, setOrdersState] = useState<{
     items: Order[];
@@ -117,7 +119,14 @@ export function useOrdersWorkspace() {
     return () => {
       controller.abort();
     };
-  }, [isSuperAdmin, page, reloadKey, selectedTenantId, statusFilter]);
+  }, [
+    isSuperAdmin,
+    ordersSyncVersion,
+    page,
+    reloadKey,
+    selectedTenantId,
+    statusFilter,
+  ]);
 
   const filteredItems = useMemo(() => {
     const query = search.trim().toLowerCase();

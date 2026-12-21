@@ -31,6 +31,7 @@ import {
   formatEvidenceAmount,
   usePaymentsWorkspace,
 } from "@/hooks/payments/use-payments-workspace";
+import { resolveBankIconFullUrl } from "@/lib/payments/ecuador-banks";
 import { cn } from "@/lib/ui/cn";
 import { surfacePanelStyles, type BadgeVariant } from "@/lib/ui/variants";
 import type { BankAccountType, PaymentEvidenceStatus } from "@/types/api";
@@ -108,6 +109,7 @@ export function PaymentsWorkspace() {
     handleRecordEvidence,
     settingsLoading,
     savingSettings,
+    ecuadorBanks,
     whatsappNumber,
     setWhatsappNumber,
     generalInstructions,
@@ -115,6 +117,7 @@ export function PaymentsWorkspace() {
     bankAccounts,
     uploadingQrKey,
     addBankAccount,
+    selectBankCode,
     removeBankAccount,
     updateBankAccountField,
     setPrimaryBankAccount,
@@ -779,10 +782,25 @@ export function PaymentsWorkspace() {
                           )}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-xs font-bold tracking-wider text-muted uppercase">
-                                Cuenta #{index + 1}
-                              </span>
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={resolveBankIconFullUrl(
+                                  account.bankIconUrl,
+                                )}
+                                alt={account.bankName || "Banco"}
+                                className="h-9 w-9 shrink-0 rounded-ui border border-line bg-white object-contain"
+                              />
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-xs font-bold tracking-wider text-muted uppercase">
+                                  Cuenta #{index + 1}
+                                </span>
+                                {account.bankName ? (
+                                  <span className="text-sm font-semibold text-foreground">
+                                    {account.bankName}
+                                  </span>
+                                ) : null}
+                              </div>
                               <Badge
                                 variant={isDeuna ? "accent" : "primary"}
                                 size="sm"
@@ -850,17 +868,64 @@ export function PaymentsWorkspace() {
                             ) : null}
                           </div>
 
+                          <div className="space-y-2">
+                            <Label>Institución financiera (Ecuador)</Label>
+                            <div
+                              role="group"
+                              aria-label={`Seleccionar banco para cuenta ${index + 1}`}
+                              className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                            >
+                              {ecuadorBanks.map((bank) => {
+                                const selected = account.bankCode === bank.code;
+                                return (
+                                  <button
+                                    key={bank.code}
+                                    type="button"
+                                    disabled={!canEditSettings}
+                                    aria-pressed={selected}
+                                    onClick={() =>
+                                      selectBankCode(
+                                        account.localKey,
+                                        bank.code,
+                                      )
+                                    }
+                                    className={cn(
+                                      "flex items-center gap-2 rounded-ui border px-2.5 py-2 text-left text-xs font-semibold transition-colors",
+                                      selected
+                                        ? "border-primary bg-primary-soft/45 text-foreground shadow-low"
+                                        : "border-line bg-surface text-muted hover:border-primary-line hover:text-foreground",
+                                      !canEditSettings &&
+                                        "cursor-not-allowed opacity-70",
+                                    )}
+                                  >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={resolveBankIconFullUrl(bank.iconUrl)}
+                                      alt={bank.name}
+                                      className="h-6 w-6 shrink-0 rounded-md object-contain"
+                                    />
+                                    <span className="truncate">
+                                      {bank.name}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+
                           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                             <div>
                               <Label htmlFor={`bank-name-${account.localKey}`}>
-                                Banco o billetera
+                                Nombre visible del banco o billetera
                               </Label>
                               <Input
                                 id={`bank-name-${account.localKey}`}
                                 placeholder={
                                   isDeuna
-                                    ? "Deuna / Banco Pichincha"
-                                    : "Banco Pichincha / Guayaquil / Produbanco"
+                                    ? "Deuna!"
+                                    : account.bankCode === "OTRO"
+                                      ? "Ej. Cooperativa JEP / Banco Bolivariano"
+                                      : "Banco Pichincha / Produbanco / Pacífico"
                                 }
                                 disabled={!canEditSettings}
                                 value={account.bankName}

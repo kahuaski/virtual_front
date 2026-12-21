@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/auth/use-auth";
+import {
+  FALLBACK_ECUADOR_BANKS,
+  findEcuadorBank,
+} from "@/lib/payments/ecuador-banks";
 import { validateImageFile } from "@/lib/schemas/create-product-schema";
 import {
   reportUnexpectedError,
@@ -11,8 +15,11 @@ import {
 import { paymentsService } from "@/services/payments.service";
 import { productImagesService } from "@/services/product-images.service";
 import { tenantsService } from "@/services/tenants.service";
+import { useRealtimeResourceVersion } from "@/store/realtime-sync-store";
 import type {
   BankAccountType,
+  EcuadorBankCode,
+  EcuadorBankInfo,
   PaymentEvidence,
   PaymentEvidenceStatus,
   Tenant,
@@ -43,7 +50,10 @@ export const bankAccountTypeLabels: Record<BankAccountType, string> = {
 export interface BankAccountDraft {
   localKey: string;
   id?: string;
+  bankCode: EcuadorBankCode;
   bankName: string;
+  bankIconUrl: string;
+  brandColor: string;
   accountType: BankAccountType;
   accountNumber: string;
   accountHolder: string;
@@ -82,11 +92,22 @@ function normalizeLegacyAccountType(raw: unknown): BankAccountType {
   return "AHORROS";
 }
 
-function toBankAccountDraft(account: TenantBankAccount): BankAccountDraft {
+function toBankAccountDraft(
+  account: TenantBankAccount,
+  catalog: readonly EcuadorBankInfo[],
+): BankAccountDraft {
+  const bankInfo = findEcuadorBank(
+    catalog,
+    account.bankCode ??
+      (account.accountType === "DEUNA_QR" ? "DEUNA" : account.bankName),
+  );
   return {
     localKey: account.id || nextAccountKey(),
     id: account.id,
+    bankCode: account.bankCode ?? bankInfo.code,
     bankName: account.bankName,
+    bankIconUrl: account.bankIconUrl ?? bankInfo.iconUrl,
+    brandColor: account.brandColor ?? bankInfo.brandColor,
     accountType: account.accountType,
     accountNumber: account.accountNumber,
     accountHolder: account.accountHolder,
@@ -99,7 +120,10 @@ function toBankAccountDraft(account: TenantBankAccount): BankAccountDraft {
   };
 }
 
-function extractAccountsFromSettings(settings: TenantPaymentSettings): {
+function extractAccountsFromSettings(
+  settings: TenantPaymentSettings,
+  catalog: readonly EcuadorBankInfo[],
+): {
   instructions: string;
   accounts: BankAccountDraft[];
 } {
@@ -111,7 +135,9 @@ function extractAccountsFromSettings(settings: TenantPaymentSettings): {
   if (Array.isArray(settings.bankAccounts)) {
     return {
       instructions: topInstructions,
-      accounts: settings.bankAccounts.map(toBankAccountDraft),
+      accounts: settings.bankAccounts.map((acc) =>
+        toBankAccountDraft(acc, catalog),
+      ),
     };
   }
 
@@ -120,14 +146,23 @@ function extractAccountsFromSettings(settings: TenantPaymentSettings): {
   const legacyNumber = asString(raw.accountNumber ?? raw.account ?? raw.number);
 
   if (legacyBankName || legacyNumber) {
+    const accountType = normalizeLegacyAccountType(raw.accountType ?? raw.type);
+    const bankInfo = findEcuadorBank(
+      catalog,
+      asString(raw.bankCode) ||
+        (accountType === "DEUNA_QR" ? "DEUNA" : legacyBankName),
+    );
     return {
       instructions: topInstructions,
       accounts: [
         {
           localKey: "acc_primary",
           id: "acc_primary",
+          bankCode: bankInfo.code,
           bankName: legacyBankName,
-          accountType: normalizeLegacyAccountType(raw.accountType ?? raw.type),
+          bankIconUrl: bankInfo.iconUrl,
+          brandColor: bankInfo.brandColor,
+          accountType,
           accountNumber: legacyNumber,
           accountHolder: asString(raw.accountHolder ?? raw.holder ?? raw.owner),
           taxId: asString(raw.taxId ?? raw.ruc ?? raw.identification),
@@ -150,10 +185,18 @@ function extractAccountsFromSettings(settings: TenantPaymentSettings): {
 function createEmptyAccountDraft(
   preset: BankAccountType,
   isPrimary: boolean,
+  catalog: readonly EcuadorBankInfo[],
 ): BankAccountDraft {
+  const bankInfo = findEcuadorBank(
+    catalog,
+    preset === "DEUNA_QR" ? "DEUNA" : "PICHINCHA",
+  );
   return {
     localKey: nextAccountKey(),
-    bankName: preset === "DEUNA_QR" ? "Deuna / Banco Pichincha" : "",
+    bankCode: bankInfo.code,
+    bankName: bankInfo.name,
+    bankIconUrl: bankInfo.iconUrl,
+    brandColor: bankInfo.brandColor,
     accountType: preset,
     accountNumber: "",
     accountHolder: "",
@@ -205,6 +248,7 @@ export function usePaymentsWorkspace() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const paymentsSyncVersion = useRealtimeResourceVersion("payments");
 
   // Selected evidence review panel
   const [selectedEvidenceId, setSelectedEvidenceId] = useState<string | null>(
@@ -226,7 +270,10 @@ export function usePaymentsWorkspace() {
   const [recPaymentIntentId, setRecPaymentIntentId] = useState("");
   const [recordingEvidence, setRecordingEvidence] = useState(false);
 
-  // Tenant payment settings (WI-048: multiple bank accounts + Deuna QR)
+  // Tenant payment settings (WI-048 + Ecuador banks catalog)
+  const [ecuadorBanks, setEcuadorBanks] = useState<readonly EcuadorBankInfo[]>(
+    FALLBACK_ECUADOR_BANKS,
+  );
   const [settingsLoadedKey, setSettingsLoadedKey] = useState<string | null>(
     null,
   );
@@ -301,11 +348,39 @@ export function usePaymentsWorkspace() {
       });
 
     return () => controller.abort();
-  }, [effectiveTenantId, isSuperAdmin, page, reloadKey, statusFilter]);
+  }, [
+    effectiveTenantId,
+    isSuperAdmin,
+    page,
+    paymentsSyncVersion,
+    reloadKey,
+    statusFilter,
+  ]);
 
   const currentSettingsKey = effectiveTenantId
     ? `${effectiveTenantId}:${reloadKey}`
     : null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    paymentsService
+      .listEcuadorBanks(controller.signal)
+      .then((response) => {
+        if (
+          !controller.signal.aborted &&
+          Array.isArray(response?.items) &&
+          response.items.length > 0
+        ) {
+          setEcuadorBanks(response.items);
+        }
+      })
+      .catch(() => {
+        // Fallback catalog already loaded
+      });
+
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (!canReadSettings || !effectiveTenantId || !currentSettingsKey) {
@@ -321,7 +396,10 @@ export function usePaymentsWorkspace() {
       )
       .then((settings) => {
         if (!controller.signal.aborted) {
-          const parsed = extractAccountsFromSettings(settings);
+          const parsed = extractAccountsFromSettings(
+            settings,
+            FALLBACK_ECUADOR_BANKS,
+          );
           setWhatsappNumber(settings.whatsappNumber);
           setGeneralInstructions(parsed.instructions);
           setBankAccounts(parsed.accounts);
@@ -557,18 +635,65 @@ export function usePaymentsWorkspace() {
     ],
   );
 
-  const addBankAccount = useCallback((preset: BankAccountType = "AHORROS") => {
-    setBankAccounts((prev) => {
-      if (prev.length >= MAX_BANK_ACCOUNTS) {
-        showGlobalValidationAlert([
-          `Puedes configurar hasta ${MAX_BANK_ACCOUNTS} cuentas bancarias por empresa.`,
-        ]);
-        return prev;
-      }
-      const hasPrimary = prev.some((account) => account.isPrimary);
-      return [...prev, createEmptyAccountDraft(preset, !hasPrimary)];
-    });
-  }, []);
+  const addBankAccount = useCallback(
+    (preset: BankAccountType = "AHORROS") => {
+      setBankAccounts((prev) => {
+        if (prev.length >= MAX_BANK_ACCOUNTS) {
+          showGlobalValidationAlert([
+            `Puedes configurar hasta ${MAX_BANK_ACCOUNTS} cuentas bancarias por empresa.`,
+          ]);
+          return prev;
+        }
+        const hasPrimary = prev.some((account) => account.isPrimary);
+        return [
+          ...prev,
+          createEmptyAccountDraft(preset, !hasPrimary, ecuadorBanks),
+        ];
+      });
+    },
+    [ecuadorBanks],
+  );
+
+  const selectBankCode = useCallback(
+    (localKey: string, code: EcuadorBankCode) => {
+      const bankInfo = findEcuadorBank(ecuadorBanks, code);
+      const presetNames = new Set(ecuadorBanks.map((bank) => bank.name));
+
+      setBankAccounts((prev) =>
+        prev.map((account) => {
+          if (account.localKey !== localKey) {
+            return account;
+          }
+
+          let nextName = account.bankName;
+          if (code === "OTRO") {
+            if (presetNames.has(account.bankName.trim())) {
+              nextName = "";
+            }
+          } else {
+            nextName = bankInfo.name;
+          }
+
+          let nextType = account.accountType;
+          if (code === "DEUNA") {
+            nextType = "DEUNA_QR";
+          } else if (account.accountType === "DEUNA_QR") {
+            nextType = "AHORROS";
+          }
+
+          return {
+            ...account,
+            bankCode: bankInfo.code,
+            bankName: nextName,
+            bankIconUrl: bankInfo.iconUrl,
+            brandColor: bankInfo.brandColor,
+            accountType: nextType,
+          };
+        }),
+      );
+    },
+    [ecuadorBanks],
+  );
 
   const removeBankAccount = useCallback((localKey: string) => {
     setBankAccounts((prev) => {
@@ -702,6 +827,7 @@ export function usePaymentsWorkspace() {
 
         preparedAccounts.push({
           ...(account.id ? { id: account.id } : {}),
+          bankCode: account.bankCode,
           bankName,
           accountType: account.accountType,
           accountNumber,
@@ -729,7 +855,7 @@ export function usePaymentsWorkspace() {
           bankAccounts: preparedAccounts,
         });
 
-        const parsed = extractAccountsFromSettings(updated);
+        const parsed = extractAccountsFromSettings(updated, ecuadorBanks);
         setWhatsappNumber(updated.whatsappNumber);
         setGeneralInstructions(parsed.instructions);
         setBankAccounts(parsed.accounts);
@@ -746,6 +872,7 @@ export function usePaymentsWorkspace() {
     [
       bankAccounts,
       canEditSettings,
+      ecuadorBanks,
       effectiveTenantId,
       generalInstructions,
       isSuperAdmin,
@@ -814,6 +941,7 @@ export function usePaymentsWorkspace() {
     handleRecordEvidence,
     settingsLoading,
     savingSettings,
+    ecuadorBanks,
     whatsappNumber,
     setWhatsappNumber,
     generalInstructions,
@@ -821,6 +949,7 @@ export function usePaymentsWorkspace() {
     bankAccounts,
     uploadingQrKey,
     addBankAccount,
+    selectBankCode,
     removeBankAccount,
     updateBankAccountField,
     setPrimaryBankAccount,

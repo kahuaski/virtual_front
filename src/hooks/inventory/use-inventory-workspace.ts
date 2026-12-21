@@ -11,6 +11,7 @@ import { inventoryService } from "@/services/inventory.service";
 import { productUnitsService } from "@/services/product-units.service";
 import { productsService } from "@/services/products.service";
 import { tenantsService } from "@/services/tenants.service";
+import { useRealtimeResourceVersion } from "@/store/realtime-sync-store";
 import type {
   InventoryMovement,
   InventoryMovementReason,
@@ -94,6 +95,7 @@ export function useInventoryWorkspace() {
     "ALL",
   );
   const [reloadKey, setReloadKey] = useState(0);
+  const productsSyncVersion = useRealtimeResourceVersion("products");
 
   const [productsState, setProductsState] = useState<{
     items: Product[];
@@ -201,7 +203,7 @@ export function useInventoryWorkspace() {
     return () => {
       controller.abort();
     };
-  }, [isSuperAdmin, page, reloadKey, selectedTenantId]);
+  }, [isSuperAdmin, page, productsSyncVersion, reloadKey, selectedTenantId]);
 
   const selectedProduct = useMemo(
     () =>

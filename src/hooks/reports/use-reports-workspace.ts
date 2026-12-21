@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/auth/use-auth";
 import { reportUnexpectedError, showGlobalSuccess } from "@/lib/ui/alerts";
 import { reportsService } from "@/services/reports.service";
 import { tenantsService } from "@/services/tenants.service";
+import { useRealtimeResourceVersion } from "@/store/realtime-sync-store";
 import type {
   InventoryMovementReason,
   InventoryMovementsReportResponse,
@@ -36,6 +37,7 @@ export function useReportsWorkspace() {
   const [notifyingInsights, setNotifyingInsights] = useState(false);
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
+  const reportsSyncVersion = useRealtimeResourceVersion("reports");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -179,6 +181,7 @@ export function useReportsWorkspace() {
     movementReasonFilter,
     page,
     reloadKey,
+    reportsSyncVersion,
     salesGroupBy,
     waitingForSuperAdminTenant,
   ]);

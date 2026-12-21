@@ -366,6 +366,7 @@ describe("services", () => {
         tenantId: "t1",
         reason: "Monto distinto",
       });
+      await paymentsService.listEcuadorBanks();
       await tenantsService.getPaymentSettings("t1");
       await tenantsService.updatePaymentSettings({
         tenantId: "t1",
@@ -417,6 +418,11 @@ describe("services", () => {
           headers: { "x-tenant-id": "t1" },
         },
       );
+      expect(http.get).toHaveBeenCalledWith("/storefront/banks", {
+        skipAuth: true,
+        skipRefresh: true,
+        signal: undefined,
+      });
       expect(http.patch).toHaveBeenCalledWith(
         "/tenants/current/payment-settings",
         {

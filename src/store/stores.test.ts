@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useAlertStore } from "@/store/alert-store";
 import { useLoadingStore } from "@/store/loading-store";
+import { useRealtimeSyncStore } from "@/store/realtime-sync-store";
 
 describe("Zustand UI stores", () => {
   beforeEach(() => {
     useAlertStore.getState().clear();
     useLoadingStore.setState({ count: 0 });
+    useRealtimeSyncStore.getState().reset();
   });
 
   it("incrementa y decrementa loadingStore sin bajar de 0", () => {
@@ -43,5 +45,27 @@ describe("Zustand UI stores", () => {
 
     useAlertStore.getState().dismiss(id);
     expect(useAlertStore.getState().alerts).toHaveLength(0);
+  });
+
+  it("incrementa versiones por recurso en realtimeSyncStore ante eventos SSE sync", () => {
+    const syncStore = useRealtimeSyncStore.getState();
+
+    syncStore.publishSync({
+      tenantId: "t1",
+      resources: ["orders", "products", "orders"],
+      reason: "ORDER_CREATED",
+      orderId: "ord-1",
+      ts: "2026-12-21T15:00:00.000Z",
+    });
+
+    expect(useRealtimeSyncStore.getState().versions).toEqual({
+      orders: 1,
+      products: 1,
+      payments: 0,
+      reports: 0,
+    });
+    expect(useRealtimeSyncStore.getState().lastEvent?.reason).toBe(
+      "ORDER_CREATED",
+    );
   });
 });

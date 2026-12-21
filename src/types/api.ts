@@ -207,9 +207,32 @@ export interface ListTenantsParams {
 
 export type BankAccountType = "AHORROS" | "CORRIENTE" | "DEUNA_QR" | "OTRO";
 
+export type EcuadorBankCode =
+  | "PICHINCHA"
+  | "PRODUBANCO"
+  | "PACIFICO"
+  | "AUSTRO"
+  | "INTERNACIONAL"
+  | "GUAYAQUIL"
+  | "DEUNA"
+  | "OTRO";
+
+export interface EcuadorBankInfo {
+  code: EcuadorBankCode;
+  name: string;
+  shortName: string;
+  brandColor: string;
+  accentColor: string;
+  textColor: string;
+  iconUrl: string;
+}
+
 export interface TenantBankAccount {
   id: string;
+  bankCode?: EcuadorBankCode;
   bankName: string;
+  bankIconUrl?: string;
+  brandColor?: string;
   accountType: BankAccountType;
   accountNumber: string;
   accountHolder: string;
@@ -223,6 +246,7 @@ export interface TenantBankAccount {
 
 export interface TenantBankAccountInput {
   id?: string;
+  bankCode?: EcuadorBankCode;
   bankName: string;
   accountType?: BankAccountType;
   accountNumber: string;
@@ -965,6 +989,18 @@ export interface PaginatedNotifications extends Paginated<NotificationItem> {
 
 export interface MarkAllNotificationsReadResponse {
   updated: number;
+}
+
+export type RealtimeSyncResource =
+  "orders" | "products" | "payments" | "reports";
+
+export interface RealtimeSyncEvent {
+  tenantId: string;
+  resources: RealtimeSyncResource[];
+  reason: string;
+  orderId?: string;
+  productIds?: string[];
+  ts: string;
 }
 
 export type SalesReportGroupBy = "day" | "product";

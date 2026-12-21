@@ -4,6 +4,7 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import { reportUnexpectedError, showGlobalSuccess } from "@/lib/ui/alerts";
 import { AuthContext } from "@/providers/auth-provider";
 import { notificationsService } from "@/services/notifications.service";
+import { useRealtimeSyncStore } from "@/store/realtime-sync-store";
 import type { NotificationItem, NotificationType } from "@/types/api";
 
 export const notificationTypeLabels: Record<NotificationType, string> = {
@@ -89,6 +90,12 @@ export function useNotifications() {
               }
               hadConnectedOnce = true;
             }
+          },
+          onSync: (syncEvent) => {
+            if (controller.signal.aborted) {
+              return;
+            }
+            useRealtimeSyncStore.getState().publishSync(syncEvent);
           },
           onNotification: (incoming) => {
             if (controller.signal.aborted) {

@@ -9,6 +9,7 @@ import type {
   MarkAllNotificationsReadResponse,
   NotificationItem,
   PaginatedNotifications,
+  RealtimeSyncEvent,
 } from "@/types/api";
 
 function tenantHeaders(tenantId?: string): Record<string, string> | undefined {
@@ -20,22 +21,28 @@ export interface NotificationStreamHandlers {
   tenantId?: string;
   signal: AbortSignal;
   onNotification: (notification: NotificationItem) => void;
+  onSync?: (event: RealtimeSyncEvent) => void;
   onStatusChange?: (connected: boolean) => void;
 }
 
-export function parseSseEvents(chunk: string): {
-  events: string[];
+export interface ParsedSseFrame {
+  event: string;
+  data: string;
+}
+
+export function parseSseFrames(chunk: string): {
+  frames: ParsedSseFrame[];
   rest: string;
 } {
   const normalized = chunk.replace(/\r\n/g, "\n");
   const blocks = normalized.split("\n\n");
   const rest = blocks.pop() ?? "";
-  const events: string[] = [];
+  const frames: ParsedSseFrame[] = [];
 
   for (const block of blocks) {
     const lines = block.split("\n");
     const eventLine = lines.find((line) => line.startsWith("event:"));
-    const eventName = eventLine ? eventLine.slice(6).trim() : "";
+    const eventName = eventLine ? eventLine.slice(6).trim() : "message";
 
     if (eventName === "ping") {
       continue;
@@ -46,11 +53,27 @@ export function parseSseEvents(chunk: string): {
       .map((line) => line.slice(5).trimStart());
 
     if (dataLines.length > 0) {
-      events.push(dataLines.join("\n"));
+      frames.push({
+        event: eventName || "message",
+        data: dataLines.join("\n"),
+      });
     }
   }
 
-  return { events, rest };
+  return { frames, rest };
+}
+
+export function parseSseEvents(chunk: string): {
+  events: string[];
+  rest: string;
+} {
+  const { frames, rest } = parseSseFrames(chunk);
+  return {
+    events: frames
+      .filter((frame) => frame.event !== "sync")
+      .map((frame) => frame.data),
+    rest,
+  };
 }
 
 export const notificationsService = {
@@ -85,6 +108,7 @@ export const notificationsService = {
     tenantId,
     signal,
     onNotification,
+    onSync,
     onStatusChange,
   }: NotificationStreamHandlers): Promise<void> {
     if (typeof fetch === "undefined") {
@@ -152,18 +176,29 @@ export const notificationsService = {
         }
 
         buffer += decoder.decode(value, { stream: true });
-        const { events, rest } = parseSseEvents(buffer);
+        const { frames, rest } = parseSseFrames(buffer);
         buffer = rest;
 
-        for (const payload of events) {
-          if (!payload || payload === "ping") {
+        for (const frame of frames) {
+          if (!frame.data || frame.data === "ping") {
             continue;
           }
 
           try {
-            const parsed = JSON.parse(payload) as NotificationItem;
+            const parsed = JSON.parse(frame.data) as Record<string, unknown>;
+            if (frame.event === "sync") {
+              if (
+                parsed &&
+                typeof parsed.tenantId === "string" &&
+                Array.isArray(parsed.resources)
+              ) {
+                onSync?.(parsed as unknown as RealtimeSyncEvent);
+              }
+              continue;
+            }
+
             if (parsed && typeof parsed.id === "string") {
-              onNotification(parsed);
+              onNotification(parsed as unknown as NotificationItem);
             }
           } catch {
             // Ignore heartbeat or non-JSON keepalive frames

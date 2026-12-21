@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PaymentsWorkspace } from "@/components/organisms/payments/payments-workspace";
 import { useAuth } from "@/hooks/auth/use-auth";
+import { FALLBACK_ECUADOR_BANKS } from "@/lib/payments/ecuador-banks";
 import { paymentsService } from "@/services/payments.service";
 import { productImagesService } from "@/services/product-images.service";
 import { tenantsService } from "@/services/tenants.service";
@@ -18,6 +19,7 @@ vi.mock("@/services/payments.service", () => ({
     recordTransferEvidence: vi.fn(),
     approveTransferEvidence: vi.fn(),
     rejectTransferEvidence: vi.fn(),
+    listEcuadorBanks: vi.fn(),
   },
 }));
 
@@ -76,6 +78,9 @@ describe("PaymentsWorkspace", () => {
       hasPermission: vi.fn(() => true),
     });
 
+    vi.mocked(paymentsService.listEcuadorBanks).mockResolvedValue({
+      items: [...FALLBACK_ECUADOR_BANKS],
+    });
     vi.mocked(paymentsService.listTransferEvidences).mockResolvedValue({
       items: [pendingEvidence],
       page: 1,
@@ -89,7 +94,10 @@ describe("PaymentsWorkspace", () => {
       bankAccounts: [
         {
           id: "acc_1",
+          bankCode: "PICHINCHA",
           bankName: "Banco Pichincha",
+          bankIconUrl: "/api/v0/storefront/banks/PICHINCHA/icon.svg",
+          brandColor: "#FFDD00",
           accountType: "AHORROS",
           accountNumber: "2200123456",
           accountHolder: "Empresa Demo S.A.",
@@ -147,7 +155,10 @@ describe("PaymentsWorkspace", () => {
       bankAccounts: [
         {
           id: "acc_1",
+          bankCode: "PICHINCHA",
           bankName: "Banco Pichincha",
+          bankIconUrl: "/api/v0/storefront/banks/PICHINCHA/icon.svg",
+          brandColor: "#FFDD00",
           accountType: "AHORROS",
           accountNumber: "2200123456",
           accountHolder: "Empresa Demo S.A.",
@@ -229,10 +240,13 @@ describe("PaymentsWorkspace", () => {
           bankAccounts: expect.arrayContaining([
             expect.objectContaining({
               id: "acc_1",
+              bankCode: "PICHINCHA",
               bankName: "Banco Pichincha",
               isPrimary: true,
             }),
             expect.objectContaining({
+              bankCode: "DEUNA",
+              bankName: "Deuna!",
               accountType: "DEUNA_QR",
               accountNumber: "0991234567",
               qrImageUrl: "https://cdn.example.com/qr-deuna.png",

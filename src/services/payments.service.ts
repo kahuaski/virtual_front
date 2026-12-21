@@ -2,6 +2,7 @@ import { http } from "@/lib/http/client";
 import type {
   ApproveTransferEvidenceInput,
   ApproveTransferEvidenceResponse,
+  EcuadorBankInfo,
   ListTransferEvidencesParams,
   Paginated,
   PaymentEvidence,
@@ -64,5 +65,15 @@ export const paymentsService = {
         headers: tenantHeaders(input.tenantId),
       },
     );
+  },
+
+  listEcuadorBanks(
+    signal?: AbortSignal,
+  ): Promise<{ items: EcuadorBankInfo[] }> {
+    return http.get<{ items: EcuadorBankInfo[] }>("/storefront/banks", {
+      skipAuth: true,
+      skipRefresh: true,
+      signal,
+    });
   },
 };

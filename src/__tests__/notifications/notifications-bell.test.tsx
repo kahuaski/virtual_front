@@ -6,7 +6,9 @@ import { AuthContext } from "@/providers/auth-provider";
 import {
   notificationsService,
   parseSseEvents,
+  parseSseFrames,
 } from "@/services/notifications.service";
+import { useRealtimeSyncStore } from "@/store/realtime-sync-store";
 import type { NotificationItem } from "@/types/api";
 
 vi.mock("@/services/notifications.service", async (importOriginal) => {
@@ -56,6 +58,7 @@ const authContextValue = {
 describe("NotificationsBell y parseSseEvents", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useRealtimeSyncStore.getState().reset();
 
     vi.mocked(notificationsService.list).mockResolvedValue({
       items: [sampleNotification],
@@ -73,6 +76,23 @@ describe("NotificationsBell y parseSseEvents", () => {
     );
     expect(parsed.events).toEqual(['{"id":"1"}', '{"id":"2"}']);
     expect(parsed.rest).toBe('data: {"incompleto');
+  });
+
+  it("distingue frames event: sync de notificaciones estándar en parseSseFrames", () => {
+    const parsed = parseSseFrames(
+      'event: ping\ndata: {"ts":"2026-12-21T15:00:00.000Z"}\n\nevent: sync\ndata: {"tenantId":"t1","resources":["orders","payments"],"reason":"PAYMENT_APPROVED","ts":"2026-12-21T15:01:00.000Z"}\n\nid: n1\ndata: {"id":"n1"}\n\n',
+    );
+    expect(parsed.frames).toEqual([
+      {
+        event: "sync",
+        data: '{"tenantId":"t1","resources":["orders","payments"],"reason":"PAYMENT_APPROVED","ts":"2026-12-21T15:01:00.000Z"}',
+      },
+      {
+        event: "message",
+        data: '{"id":"n1"}',
+      },
+    ]);
+    expect(parsed.rest).toBe("");
   });
 
   it("muestra contador de no leídas, abre el centro y marca todas como leídas", async () => {

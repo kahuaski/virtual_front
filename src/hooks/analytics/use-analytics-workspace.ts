@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/auth/use-auth";
 import { reportUnexpectedError } from "@/lib/ui/alerts";
 import { reportsService } from "@/services/reports.service";
 import { tenantsService } from "@/services/tenants.service";
+import { useRealtimeResourceVersion } from "@/store/realtime-sync-store";
 import type {
   AnalyticsAcquisitionResponse,
   AnalyticsFunnelResponse,
@@ -81,6 +82,7 @@ export function useAnalyticsWorkspace() {
   const [tenantsLoaded, setTenantsLoaded] = useState(!isSuperAdmin);
   const [rangeDays, setRangeDays] = useState<AnalyticsRangeDays>(30);
   const [reloadKey, setReloadKey] = useState(0);
+  const reportsSyncVersion = useRealtimeResourceVersion("reports");
 
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -185,7 +187,7 @@ export function useAnalyticsWorkspace() {
       });
 
     return () => controller.abort();
-  }, [effectiveTenantId, rangeDays, requestKey]);
+  }, [effectiveTenantId, rangeDays, reportsSyncVersion, requestKey]);
 
   const loading = Boolean(requestKey) && loadedKey !== requestKey;
 
