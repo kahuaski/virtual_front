@@ -175,6 +175,22 @@ describe("services", () => {
         quantity: 5,
         reason: "RESTOCK",
       });
+      await offersService.list("p1", { tenantId: "t1", status: "ACTIVE" });
+      await offersService.create("p1", {
+        tenantId: "t1",
+        name: "Promo 15%",
+        type: "PERCENTAGE",
+        value: "15.00",
+        activationMode: "DIRECT",
+        minQuantity: 2,
+        maxUnits: 20,
+        badgeText: "15% OFF",
+      });
+      await offersService.update("p1", "o1", {
+        tenantId: "t1",
+        value: "20.00",
+      });
+      await offersService.remove("p1", "o1", "t1");
       await offersService.activate("p1", "o1", "t1");
       await offersService.deactivate("p1", "o1");
 
@@ -193,15 +209,42 @@ describe("services", () => {
           body: { tenantId: "t1", quantity: 5, reason: "RESTOCK" },
         },
       );
+      expect(http.get).toHaveBeenCalledWith("/products/p1/offers", {
+        params: { tenantId: "t1", status: "ACTIVE" },
+        headers: { "x-tenant-id": "t1" },
+        signal: undefined,
+      });
+      expect(http.post).toHaveBeenCalledWith("/products/p1/offers", {
+        headers: { "x-tenant-id": "t1" },
+        body: {
+          tenantId: "t1",
+          name: "Promo 15%",
+          type: "PERCENTAGE",
+          value: "15.00",
+          activationMode: "DIRECT",
+          minQuantity: 2,
+          maxUnits: 20,
+          badgeText: "15% OFF",
+        },
+      });
+      expect(http.patch).toHaveBeenCalledWith("/products/p1/offers/o1", {
+        headers: { "x-tenant-id": "t1" },
+        body: { tenantId: "t1", value: "20.00" },
+      });
+      expect(http.delete).toHaveBeenCalledWith("/products/p1/offers/o1", {
+        params: { tenantId: "t1" },
+        headers: { "x-tenant-id": "t1" },
+      });
       expect(http.post).toHaveBeenCalledWith(
         "/products/p1/offers/o1/activate",
         {
           params: { tenantId: "t1" },
+          headers: { "x-tenant-id": "t1" },
         },
       );
       expect(http.post).toHaveBeenCalledWith(
         "/products/p1/offers/o1/deactivate",
-        { params: { tenantId: undefined } },
+        { params: { tenantId: undefined }, headers: undefined },
       );
     });
 

@@ -6,11 +6,18 @@ import { Card } from "@/components/atoms/card";
 import {
   BarChartIcon,
   CheckCircleIcon,
+  ClipboardListIcon,
+  CreditCardIcon,
+  PackageIcon,
   RefreshIcon,
   SparklesIcon,
   UsersIcon,
 } from "@/components/atoms/icons";
 import { Select } from "@/components/atoms/select";
+import { ComparisonAreaChart } from "@/components/molecules/charts/comparison-area-chart";
+import { DonutBreakdownChart } from "@/components/molecules/charts/donut-breakdown-chart";
+import { OrdersFulfillmentCard } from "@/components/molecules/charts/orders-fulfillment-card";
+import { SparklineKpiCard } from "@/components/molecules/charts/sparkline-kpi-card";
 import { KpiCard } from "@/components/molecules/kpi-card";
 import { StateCard } from "@/components/molecules/state-card";
 import {
@@ -19,9 +26,22 @@ import {
   useAnalyticsWorkspace,
   type AnalyticsRangeDays,
 } from "@/hooks/analytics/use-analytics-workspace";
+import {
+  formatCurrencyCompact,
+  formatCurrencyFull,
+} from "@/lib/charts/chart-geometry";
 import { cn } from "@/lib/ui/cn";
 
 const HOURS = Array.from({ length: 24 }, (_, index) => index);
+
+const DONUT_PALETTE = [
+  "#3f6212",
+  "#a1d94e",
+  "#1b1e19",
+  "#f59e0b",
+  "#737373",
+  "#15803d",
+];
 
 function getHeatmapCellTone(intensity: number): string {
   if (intensity <= 0) {
@@ -39,6 +59,13 @@ function getHeatmapCellTone(intensity: number): string {
   return "bg-primary-strong border-primary-strong";
 }
 
+function getPeriodComparisonLabel(days: AnalyticsRangeDays): string {
+  if (days === 7) {
+    return "semana anterior";
+  }
+  return `${days} días anteriores`;
+}
+
 export function AnalyticsWorkspace() {
   const {
     isSuperAdmin,
@@ -49,18 +76,40 @@ export function AnalyticsWorkspace() {
     waitingForSuperAdminTenant,
     rangeDays,
     setRangeDays,
+    comparePrevious,
+    setComparePrevious,
     loading,
     error,
     funnel,
     acquisition,
     rotation,
     heatmap,
+    salesComparison,
     heatmapLookup,
     activeCell,
     setActiveCell,
     peakSlotLabel,
     refresh,
   } = useAnalyticsWorkspace();
+
+  const comparisonLabel = getPeriodComparisonLabel(rangeDays);
+  const currentSeries = salesComparison.currentDailySeries.map((day) => ({
+    label: day.shortLabel,
+    fullLabel: day.isoDate,
+    value: day.netRevenue,
+  }));
+  const previousSeries = salesComparison.previousDailySeries.map((day) => ({
+    label: day.shortLabel,
+    fullLabel: day.isoDate,
+    value: day.netRevenue,
+  }));
+
+  const donutSegments = (acquisition?.channels ?? []).map((channel, index) => ({
+    id: channel.source,
+    label: formatChannelLabel(channel.source),
+    value: channel.uniqueSessions,
+    color: DONUT_PALETTE[index % DONUT_PALETTE.length],
+  }));
 
   return (
     <section className="min-w-0 space-y-5 sm:space-y-6">
@@ -70,8 +119,8 @@ export function AnalyticsWorkspace() {
             Analítica de Tienda
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted">
-            Embudo de conversión, atribución por redes sociales, rotación de
-            productos y horarios pico de tus compradores.
+            Evolución de ventas, cumplimiento de órdenes, embudo de conversión,
+            canales UTM y horarios pico con gráficos ligeros SSR en SVG y CSS.
           </p>
         </div>
 
@@ -114,6 +163,20 @@ export function AnalyticsWorkspace() {
             <option value="90">Últimos 90 días</option>
           </Select>
 
+          <Select
+            tone="default"
+            controlSize="sm"
+            aria-label="Comparativa de periodo"
+            value={comparePrevious ? "previous" : "none"}
+            onChange={(event) =>
+              setComparePrevious(event.target.value === "previous")
+            }
+            className="w-full sm:w-52"
+          >
+            <option value="previous">Comparar {comparisonLabel}</option>
+            <option value="none">Sin comparación</option>
+          </Select>
+
           <Button
             variant="outline"
             size="sm"
@@ -131,13 +194,13 @@ export function AnalyticsWorkspace() {
         <StateCard
           tone="primary"
           title="Selecciona una empresa"
-          message="Elige una empresa arriba para consultar su embudo de conversión, canales UTM y mapa de calor."
+          message="Elige una empresa arriba para consultar su evolución de ventas, embudo de conversión, canales UTM y mapa de calor."
         />
       ) : loading ? (
         <StateCard
           tone="primary"
           title="Cargando analítica"
-          message="Calculando embudo de conversión, canales y horarios pico…"
+          message="Calculando tendencias de ventas, embudo de conversión, canales y horarios pico…"
           role="status"
         />
       ) : error ? (
@@ -149,6 +212,145 @@ export function AnalyticsWorkspace() {
         />
       ) : (
         <div className="space-y-5 sm:space-y-6">
+          {/* Row 1: Hero Net Sales Area Comparison Chart + Orders Fulfillment */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <Card padding="md" className="lg:col-span-8">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-center">
+                <div className="space-y-4 md:col-span-4">
+                  <div>
+                    <h2 className="font-display text-xl text-foreground sm:text-2xl">
+                      Ventas netas
+                    </h2>
+                    <p className="mt-0.5 text-xs text-muted">
+                      Ingresos consolidados del periodo.
+                    </p>
+                  </div>
+
+                  <p className="text-3xl font-extrabold tracking-tight text-foreground tabular-nums sm:text-4xl">
+                    {formatCurrencyCompact(
+                      salesComparison.currentNetRevenue,
+                      salesComparison.currency,
+                    )}
+                  </p>
+
+                  {comparePrevious &&
+                  salesComparison.previousNetRevenue !== null ? (
+                    <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+                      <Badge
+                        variant={
+                          salesComparison.netRevenueDelta.direction === "down"
+                            ? "danger"
+                            : "success"
+                        }
+                        size="sm"
+                      >
+                        {salesComparison.netRevenueDelta.direction === "up"
+                          ? "↗"
+                          : salesComparison.netRevenueDelta.direction === "down"
+                            ? "↘"
+                            : "→"}{" "}
+                        {salesComparison.netRevenueDelta.formatted}
+                      </Badge>
+                      <span className="text-muted">
+                        vs.{" "}
+                        <strong className="font-semibold text-foreground">
+                          {formatCurrencyCompact(
+                            salesComparison.previousNetRevenue,
+                            salesComparison.currency,
+                          )}
+                        </strong>{" "}
+                        {comparisonLabel}
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted">
+                      Total neto de los últimos {rangeDays} días.
+                    </p>
+                  )}
+                </div>
+
+                <div className="min-w-0 md:col-span-8">
+                  <ComparisonAreaChart
+                    current={currentSeries}
+                    previous={comparePrevious ? previousSeries : []}
+                    currency={salesComparison.currency}
+                    currentLabel={
+                      rangeDays === 7
+                        ? "Esta semana"
+                        : `Últimos ${rangeDays} días`
+                    }
+                    previousLabel={
+                      rangeDays === 7
+                        ? "Semana anterior"
+                        : `${rangeDays}d anteriores`
+                    }
+                  />
+                </div>
+              </div>
+            </Card>
+
+            <div className="lg:col-span-4">
+              <OrdersFulfillmentCard
+                pendingCount={salesComparison.pendingOrdersCount}
+                processedCount={salesComparison.currentOrdersCount}
+                cancelledCount={salesComparison.cancelledOrdersCount}
+                pendingAmountLabel={
+                  Number(salesComparison.pendingAmount) > 0
+                    ? formatCurrencyFull(
+                        Number(salesComparison.pendingAmount),
+                        salesComparison.currency,
+                      )
+                    : undefined
+                }
+              />
+            </div>
+          </div>
+
+          {/* Row 2: 3 Sparkline KPI Cards (Orders, Items Sold, Average Order Value) */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <SparklineKpiCard
+              label="Órdenes"
+              value={salesComparison.currentOrdersCount}
+              icon={<ClipboardListIcon className="h-5 w-5" />}
+              delta={comparePrevious ? salesComparison.ordersDelta : undefined}
+              comparisonCaption={`vs. ${comparisonLabel}`}
+              series={salesComparison.currentDailySeries.map(
+                (day) => day.ordersCount,
+              )}
+              tone="primary"
+            />
+            <SparklineKpiCard
+              label="Unidades vendidas"
+              value={salesComparison.currentUnitsSold}
+              icon={<PackageIcon className="h-5 w-5" />}
+              delta={
+                comparePrevious ? salesComparison.unitsSoldDelta : undefined
+              }
+              comparisonCaption={`vs. ${comparisonLabel}`}
+              series={salesComparison.currentDailySeries.map(
+                (day) => day.unitsSold,
+              )}
+              tone="neutral"
+            />
+            <SparklineKpiCard
+              label="Ticket promedio"
+              value={formatCurrencyFull(
+                salesComparison.currentAverageTicket,
+                salesComparison.currency,
+              )}
+              icon={<CreditCardIcon className="h-5 w-5" />}
+              delta={
+                comparePrevious ? salesComparison.averageTicketDelta : undefined
+              }
+              comparisonCaption={`vs. ${comparisonLabel}`}
+              series={salesComparison.currentDailySeries.map(
+                (day) => day.averageTicket,
+              )}
+              tone="accent"
+            />
+          </div>
+
+          {/* Row 3: Storefront Behavior KPIs */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <KpiCard
               label="Conversión general"
@@ -176,6 +378,7 @@ export function AnalyticsWorkspace() {
             />
           </div>
 
+          {/* Row 4: Conversion Funnel + Social / UTM Acquisition with SSR Donut */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <Card padding="md" className="space-y-4 lg:col-span-6">
               <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
@@ -233,9 +436,9 @@ export function AnalyticsWorkspace() {
                           </div>
                         </div>
 
-                        <div className="h-3 w-full overflow-hidden rounded-ui bg-background">
+                        <div className="h-3 w-full overflow-hidden rounded-full bg-background">
                           <div
-                            className="h-full rounded-ui bg-primary transition-[width] duration-300 ease-[var(--ease-out-ui)]"
+                            className="h-full rounded-full bg-primary transition-[width] duration-300 ease-[var(--ease-out-ui)]"
                             style={{ width: `${widthPercent}%` }}
                           />
                         </div>
@@ -276,74 +479,87 @@ export function AnalyticsWorkspace() {
                   Sin datos de adquisición por fuente en el rango seleccionado.
                 </p>
               ) : (
-                <div className="space-y-3">
-                  {acquisition.channels.map((channel) => {
-                    const sessionShare =
-                      acquisition.totalSessions > 0
-                        ? Math.round(
-                            (channel.uniqueSessions /
-                              acquisition.totalSessions) *
-                              100,
-                          )
-                        : 0;
+                <div className="space-y-4">
+                  <div className="rounded-ui border border-line bg-background/40 p-3.5">
+                    <DonutBreakdownChart
+                      segments={donutSegments}
+                      centerValue={acquisition.totalSessions}
+                      centerLabel="Sesiones"
+                      ariaLabel="Distribución de sesiones por canal"
+                    />
+                  </div>
 
-                    return (
-                      <div
-                        key={channel.source}
-                        className="rounded-ui border border-line bg-surface p-3.5 transition-colors hover:border-primary-line"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-bold text-foreground">
-                              {formatChannelLabel(channel.source)}
-                            </span>
-                            <Badge variant="neutral" size="sm">
-                              {sessionShare}% tráfico
-                            </Badge>
+                  <div className="space-y-2.5">
+                    {acquisition.channels.map((channel) => {
+                      const sessionShare =
+                        acquisition.totalSessions > 0
+                          ? Math.round(
+                              (channel.uniqueSessions /
+                                acquisition.totalSessions) *
+                                100,
+                            )
+                          : 0;
+
+                      return (
+                        <div
+                          key={channel.source}
+                          className="rounded-ui border border-line bg-surface p-3.5 transition-colors hover:border-primary-line"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-bold text-foreground">
+                                {formatChannelLabel(channel.source)}
+                              </span>
+                              <Badge variant="neutral" size="sm">
+                                {sessionShare}% tráfico
+                              </Badge>
+                            </div>
+                            <div className="flex items-center gap-2 tabular-nums">
+                              <span className="text-sm font-bold text-primary-strong">
+                                {channel.revenue} {acquisition.currency ?? ""}
+                              </span>
+                              <Badge
+                                variant={
+                                  channel.conversionRatePercent >= 3
+                                    ? "success"
+                                    : "primary"
+                                }
+                                size="sm"
+                              >
+                                {channel.conversionRatePercent.toFixed(1)}%
+                                conv.
+                              </Badge>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2 tabular-nums">
-                            <span className="text-sm font-bold text-primary-strong">
-                              {channel.revenue} {acquisition.currency ?? ""}
+
+                          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-background">
+                            <div
+                              className="h-full rounded-full bg-primary"
+                              style={{
+                                width: `${Math.max(channel.uniqueSessions > 0 ? 4 : 0, sessionShare)}%`,
+                              }}
+                            />
+                          </div>
+
+                          <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted tabular-nums">
+                            <span>{channel.uniqueSessions} sesiones</span>
+                            <span>{channel.productClicks} clics</span>
+                            <span>{channel.addToCarts} carritos</span>
+                            <span>
+                              {channel.paidOrdersCount}/{channel.ordersCount}{" "}
+                              pagadas
                             </span>
-                            <Badge
-                              variant={
-                                channel.conversionRatePercent >= 3
-                                  ? "success"
-                                  : "primary"
-                              }
-                              size="sm"
-                            >
-                              {channel.conversionRatePercent.toFixed(1)}% conv.
-                            </Badge>
                           </div>
                         </div>
-
-                        <div className="mt-2 h-2 w-full overflow-hidden rounded-ui bg-background">
-                          <div
-                            className="h-full rounded-ui bg-primary"
-                            style={{
-                              width: `${Math.max(channel.uniqueSessions > 0 ? 4 : 0, sessionShare)}%`,
-                            }}
-                          />
-                        </div>
-
-                        <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted tabular-nums">
-                          <span>{channel.uniqueSessions} sesiones</span>
-                          <span>{channel.productClicks} clics</span>
-                          <span>{channel.addToCarts} carritos</span>
-                          <span>
-                            {channel.paidOrdersCount}/{channel.ordersCount}{" "}
-                            pagadas
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </Card>
           </div>
 
+          {/* Row 5: 7x24 Activity Heatmap */}
           <Card padding="md" className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
               <div>
@@ -472,6 +688,7 @@ export function AnalyticsWorkspace() {
             )}
           </Card>
 
+          {/* Row 6: Product Rotation Table */}
           <Card padding="none" className="overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3.5 sm:px-5">
               <div>

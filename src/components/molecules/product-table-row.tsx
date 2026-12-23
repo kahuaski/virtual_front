@@ -1,6 +1,6 @@
 import { Badge } from "@/components/atoms/badge";
 import { ButtonLink } from "@/components/atoms/button";
-import { LayersIcon, PackageIcon } from "@/components/atoms/icons";
+import { LayersIcon, PackageIcon, TagIcon } from "@/components/atoms/icons";
 import { ProductPrice } from "@/components/molecules/product-price";
 import { getStockHealth, StockBar } from "@/components/molecules/stock-bar";
 import { cn } from "@/lib/ui/cn";
@@ -130,10 +130,18 @@ export function ProductTableRow({
         <span className="text-[10px] font-semibold tracking-wider text-muted uppercase md:hidden">
           Disponibilidad
         </span>
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Badge variant={statusBadge.variant} size="sm">
             {statusBadge.label}
           </Badge>
+          <ButtonLink
+            href={`/catalog/${product.id}?tab=offers`}
+            variant={product.pricing ? "secondary" : "ghost"}
+            size="sm"
+          >
+            <TagIcon className="h-3.5 w-3.5" />
+            Ofertas
+          </ButtonLink>
           <ButtonLink
             href={`/catalog/${product.id}`}
             variant="outline"

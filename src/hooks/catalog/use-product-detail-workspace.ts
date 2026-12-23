@@ -10,6 +10,7 @@ import {
 import { categoriesService } from "@/services/categories.service";
 import { productVariantsService } from "@/services/product-variants.service";
 import { productsService } from "@/services/products.service";
+import { useRealtimeResourceVersion } from "@/store/realtime-sync-store";
 import type {
   Category,
   CreateProductVariantItemInput,
@@ -20,7 +21,7 @@ import type {
   ProductVariantOptionType,
 } from "@/types/api";
 
-export type ProductDetailTab = "details" | "variants";
+export type ProductDetailTab = "details" | "variants" | "offers";
 
 export interface SpecRowDraft {
   localKey: string;
@@ -147,12 +148,16 @@ export function generateCartesianCombinations(
   return acc;
 }
 
-export function useProductDetailWorkspace(productId: string) {
+export function useProductDetailWorkspace(
+  productId: string,
+  initialTab: ProductDetailTab = "details",
+) {
   const { user, hasPermission } = useAuth();
   const isSuperAdmin = user?.role === "SUPER_ADMIN";
   const canWriteCatalog = hasPermission("catalog:write");
+  const productsSyncVersion = useRealtimeResourceVersion("products");
 
-  const [activeTab, setActiveTab] = useState<ProductDetailTab>("details");
+  const [activeTab, setActiveTab] = useState<ProductDetailTab>(initialTab);
   const [product, setProduct] = useState<Product | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [variants, setVariants] = useState<ProductVariant[]>([]);
@@ -312,6 +317,33 @@ export function useProductDetailWorkspace(productId: string) {
     setError(null);
     setReloadKey((current) => current + 1);
   }, []);
+
+  const refreshProductPricing = useCallback(async () => {
+    try {
+      const latest = await productsService.getById(productId);
+      setProduct(latest);
+    } catch {
+      // Keep current product state if background pricing refresh fails
+    }
+  }, [productId]);
+
+  useEffect(() => {
+    if (productsSyncVersion === 0) {
+      return;
+    }
+    const controller = new AbortController();
+    productsService
+      .getById(productId, controller.signal)
+      .then((latest) => {
+        if (!controller.signal.aborted) {
+          setProduct(latest);
+        }
+      })
+      .catch(() => {
+        // Keep current product state if background pricing refresh fails
+      });
+    return () => controller.abort();
+  }, [productId, productsSyncVersion]);
 
   const updateTemplateSpec = useCallback(
     (key: string, value: string | boolean) => {
@@ -890,6 +922,7 @@ export function useProductDetailWorkspace(productId: string) {
 
   return {
     canWriteCatalog,
+    effectiveTenantId,
     activeTab,
     setActiveTab,
     product,
@@ -899,6 +932,7 @@ export function useProductDetailWorkspace(productId: string) {
     loading,
     error,
     refresh,
+    refreshProductPricing,
     // Product edit
     name,
     setName,

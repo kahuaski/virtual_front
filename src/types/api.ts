@@ -340,6 +340,8 @@ export interface ProductPricing {
   finalPrice: string;
   currency: string;
   offerId: string;
+  discountType?: OfferType;
+  discountValue?: string;
   minQuantity?: number;
   maxUnits?: number | null;
   remainingOfferUnits?: number | null;

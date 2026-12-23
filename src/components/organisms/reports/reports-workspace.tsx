@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/atoms/badge";
-import { Button } from "@/components/atoms/button";
+import { Button, ButtonLink } from "@/components/atoms/button";
 import { Card } from "@/components/atoms/card";
 import {
   AlertTriangleIcon,
@@ -13,6 +13,7 @@ import {
   PackageIcon,
   RefreshIcon,
   SparklesIcon,
+  TagIcon,
 } from "@/components/atoms/icons";
 import { Select } from "@/components/atoms/select";
 import { KpiCard } from "@/components/molecules/kpi-card";
@@ -544,18 +545,20 @@ export function ReportsWorkspace() {
                           Stock {item.stock} · Vendidos {item.unitsSold}
                         </p>
                       </div>
-                      <Badge
+                      <ButtonLink
+                        href={`/catalog/${item.productId}?tab=offers`}
                         variant={
                           item.suggestedAction === "CREATE_OFFER"
                             ? "accent"
-                            : "neutral"
+                            : "outline"
                         }
                         size="sm"
                       >
+                        <TagIcon className="h-3.5 w-3.5" />
                         {item.suggestedAction === "CREATE_OFFER"
                           ? "Crear oferta"
                           : "Monitorear oferta"}
-                      </Badge>
+                      </ButtonLink>
                     </li>
                   ))}
                 </ul>
@@ -642,9 +645,19 @@ export function ReportsWorkspace() {
                           <p className="font-semibold text-foreground">
                             {offer.name}
                           </p>
-                          <p className="text-xs text-muted">
-                            {offer.productName}
-                          </p>
+                          <div className="mt-0.5 flex items-center gap-2">
+                            <span className="text-xs text-muted">
+                              {offer.productName}
+                            </span>
+                            <ButtonLink
+                              href={`/catalog/${offer.productId}?tab=offers`}
+                              variant="ghost"
+                              size="sm"
+                              className="h-auto px-1.5 py-0.5 text-[11px]"
+                            >
+                              Gestionar
+                            </ButtonLink>
+                          </div>
                         </td>
                         <td className="px-4 py-3">
                           <Badge variant="primary" size="sm">

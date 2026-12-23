@@ -4,9 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProductDetailWorkspace } from "@/components/organisms/catalog/product-detail-workspace";
 import { useAuth } from "@/hooks/auth/use-auth";
 import { categoriesService } from "@/services/categories.service";
+import { offersService } from "@/services/offers.service";
 import { productVariantsService } from "@/services/product-variants.service";
 import { productsService } from "@/services/products.service";
 import { createProduct } from "@/test/factories";
+import type { ProductOffer } from "@/types/api";
 
 vi.mock("@/hooks/auth/use-auth", () => ({
   useAuth: vi.fn(),
@@ -34,6 +36,47 @@ vi.mock("@/services/product-variants.service", () => ({
     remove: vi.fn(),
   },
 }));
+
+vi.mock("@/services/offers.service", () => ({
+  offersService: {
+    list: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    remove: vi.fn(),
+    activate: vi.fn(),
+    deactivate: vi.fn(),
+  },
+}));
+
+function createOfferFixture(
+  overrides: Partial<ProductOffer> = {},
+): ProductOffer {
+  return {
+    id: "offer-1",
+    tenantId: "tenant-1",
+    productId: "prod-1",
+    name: "Promo Manual",
+    type: "PERCENTAGE",
+    value: "20.00",
+    currency: null,
+    activationMode: "MANUAL",
+    status: "PAUSED",
+    effectiveStatus: "PAUSED",
+    maxUnits: 30,
+    soldUnits: 5,
+    remainingUnits: 25,
+    minQuantity: 2,
+    badgeText: "PROMO VIP",
+    timezone: "America/Guayaquil",
+    startsAt: null,
+    endsAt: null,
+    activatedAt: null,
+    deactivatedAt: "2026-12-20T10:00:00.000Z",
+    createdAt: "2026-12-20T10:00:00.000Z",
+    updatedAt: "2026-12-20T10:00:00.000Z",
+    ...overrides,
+  };
+}
 
 describe("ProductDetailWorkspace", () => {
   beforeEach(() => {
@@ -83,6 +126,12 @@ describe("ProductDetailWorkspace", () => {
     );
     vi.mocked(categoriesService.list).mockResolvedValue({ items: [] });
     vi.mocked(productVariantsService.list).mockResolvedValue({ items: [] });
+    vi.mocked(offersService.list).mockResolvedValue({
+      items: [],
+      page: 1,
+      limit: 50,
+      total: 0,
+    });
     vi.mocked(productVariantsService.bulkCreate).mockResolvedValue({
       items: [
         {
@@ -156,6 +205,109 @@ describe("ProductDetailWorkspace", () => {
             }),
           ]),
         }),
+      );
+    });
+  });
+
+  it("permite crear, activar, pausar y cancelar ofertas del producto desde la pestaña de ofertas", async () => {
+    const user = userEvent.setup();
+    const pausedManualOffer = createOfferFixture();
+    const activeManualOffer = createOfferFixture({
+      status: "ACTIVE",
+      effectiveStatus: "ACTIVE",
+    });
+    const createdDirectOffer = createOfferFixture({
+      id: "offer-2",
+      name: "Flash 15%",
+      type: "PERCENTAGE",
+      value: "15.00",
+      activationMode: "DIRECT",
+      status: "ACTIVE",
+      effectiveStatus: "ACTIVE",
+      maxUnits: 10,
+      soldUnits: 0,
+      remainingUnits: 10,
+      minQuantity: 1,
+      badgeText: "FLASH",
+    });
+
+    vi.mocked(offersService.list).mockResolvedValue({
+      items: [pausedManualOffer],
+      page: 1,
+      limit: 50,
+      total: 1,
+    });
+    vi.mocked(offersService.create).mockResolvedValue(createdDirectOffer);
+    vi.mocked(offersService.activate).mockResolvedValue(activeManualOffer);
+    vi.mocked(offersService.deactivate).mockResolvedValue(pausedManualOffer);
+    vi.mocked(offersService.remove).mockResolvedValue(undefined);
+
+    render(<ProductDetailWorkspace productId="prod-1" initialTab="offers" />);
+
+    expect(await screen.findByText("Promo Manual")).toBeInTheDocument();
+    expect(screen.getByText("PROMO VIP")).toBeInTheDocument();
+    expect(screen.getByText("20% OFF")).toBeInTheDocument();
+    expect(screen.getByText("5/30 u. (rest. 25)")).toBeInTheDocument();
+
+    // Activar oferta manual pausada
+    await user.click(screen.getByRole("button", { name: /^Activar$/i }));
+    await waitFor(() => {
+      expect(offersService.activate).toHaveBeenCalledWith(
+        "prod-1",
+        "offer-1",
+        undefined,
+      );
+    });
+
+    // Pausar oferta manual activa
+    await user.click(await screen.findByRole("button", { name: /^Pausar$/i }));
+    await waitFor(() => {
+      expect(offersService.deactivate).toHaveBeenCalledWith(
+        "prod-1",
+        "offer-1",
+        undefined,
+      );
+    });
+
+    // Crear nueva oferta directa con porcentaje y vista previa
+    await user.click(screen.getByRole("button", { name: /Nueva oferta/i }));
+    await user.type(screen.getByLabelText(/Nombre de la oferta/i), "Flash 15%");
+    await user.type(screen.getByLabelText(/Porcentaje/i), "15");
+    await user.type(screen.getByLabelText(/Cupo máximo/i), "10");
+    await user.type(screen.getByLabelText(/Etiqueta promocional/i), "FLASH");
+
+    // Vista previa del precio unitario (19.90 - 15% = 16.91)
+    expect(screen.getByText("16.91 USD")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^Crear oferta$/i }));
+    await waitFor(() => {
+      expect(offersService.create).toHaveBeenCalledWith(
+        "prod-1",
+        expect.objectContaining({
+          name: "Flash 15%",
+          type: "PERCENTAGE",
+          value: "15.00",
+          currency: null,
+          activationMode: "DIRECT",
+          maxUnits: 10,
+          minQuantity: 1,
+          badgeText: "FLASH",
+        }),
+      );
+    });
+
+    // Cancelar oferta con confirmación inline
+    await user.click(
+      screen.getByRole("button", { name: /Cancelar oferta Flash 15%/i }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: /Confirmar cancelar/i }),
+    );
+    await waitFor(() => {
+      expect(offersService.remove).toHaveBeenCalledWith(
+        "prod-1",
+        "offer-2",
+        undefined,
       );
     });
   });

@@ -12,6 +12,7 @@ vi.mock("@/hooks/auth/use-auth", () => ({
 
 vi.mock("@/services/reports.service", () => ({
   reportsService: {
+    sales: vi.fn(),
     analyticsFunnel: vi.fn(),
     analyticsAcquisition: vi.fn(),
     analyticsProductRotation: vi.fn(),
@@ -52,6 +53,63 @@ describe("AnalyticsWorkspace", () => {
       limit: 100,
       total: 0,
     });
+
+    vi.mocked(reportsService.sales)
+      .mockResolvedValueOnce({
+        summary: {
+          currency: "USD",
+          grossRevenue: "1350.00",
+          discounts: "66.00",
+          netRevenue: "1284.00",
+          unitsSold: 26,
+          ordersCount: 18,
+          pendingOrdersCount: 8,
+          pendingAmount: "210.00",
+          cancelledOrdersCount: 2,
+          returnedUnits: 0,
+          returnedAmount: "0.00",
+          creditNotesCount: 0,
+          averageTicket: "71.33",
+        },
+        items: [
+          {
+            bucket: "2026-12-20",
+            productId: null,
+            productName: null,
+            unitsSold: 5,
+            grossRevenue: "230.00",
+            discounts: "10.00",
+            netRevenue: "220.00",
+            ordersCount: 3,
+            returnedUnits: 0,
+            returnedAmount: "0.00",
+          },
+        ],
+        page: 1,
+        limit: 100,
+        total: 1,
+      })
+      .mockResolvedValueOnce({
+        summary: {
+          currency: "USD",
+          grossRevenue: "1200.00",
+          discounts: "60.00",
+          netRevenue: "1140.00",
+          unitsSold: 22,
+          ordersCount: 14,
+          pendingOrdersCount: 3,
+          pendingAmount: "80.00",
+          cancelledOrdersCount: 1,
+          returnedUnits: 0,
+          returnedAmount: "0.00",
+          creditNotesCount: 0,
+          averageTicket: "81.43",
+        },
+        items: [],
+        page: 1,
+        limit: 100,
+        total: 0,
+      });
 
     vi.mocked(reportsService.analyticsFunnel).mockResolvedValue({
       from: "2026-11-03T00:00:00.000Z",
@@ -102,7 +160,7 @@ describe("AnalyticsWorkspace", () => {
     vi.mocked(reportsService.analyticsProductRotation).mockResolvedValue({
       from: "2026-11-03T00:00:00.000Z",
       to: "2026-12-03T00:00:00.000Z",
-      periodDays: 30,
+      periodDays: 7,
       items: [
         {
           productId: "p1",
@@ -145,12 +203,27 @@ describe("AnalyticsWorkspace", () => {
     });
   });
 
-  it("renderiza embudo, canales UTM, mapa de calor interactivo y tabla de rotación", async () => {
+  it("renderiza gráficos SSR SVG/CSS comparativos, tarjetas sparkline, embudo, canales UTM, mapa de calor y rotación", async () => {
     const user = userEvent.setup();
     render(<AnalyticsWorkspace />);
 
     expect(await screen.findByText("Visitas a tienda")).toBeInTheDocument();
-    expect(screen.getByText("Instagram")).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /Gráfico de ventas netas comparativo/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /Distribución de sesiones por canal/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /Tendencia diaria de Órdenes/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/12\.6%/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ver órdenes/i })).toHaveAttribute(
+      "href",
+      "/orders",
+    );
+
+    expect(screen.getAllByText("Instagram").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Camiseta Oversize")).toBeInTheDocument();
     expect(screen.getByText("Vie · 19:00")).toBeInTheDocument();
 

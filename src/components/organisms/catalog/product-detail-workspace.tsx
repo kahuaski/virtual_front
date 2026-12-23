@@ -20,7 +20,11 @@ import { Label } from "@/components/atoms/label";
 import { Select } from "@/components/atoms/select";
 import { Textarea } from "@/components/atoms/textarea";
 import { StateCard } from "@/components/molecules/state-card";
-import { useProductDetailWorkspace } from "@/hooks/catalog/use-product-detail-workspace";
+import { ProductOffersPanel } from "@/components/organisms/catalog/product-offers-panel";
+import {
+  useProductDetailWorkspace,
+  type ProductDetailTab,
+} from "@/hooks/catalog/use-product-detail-workspace";
 import type { ProductVariantOptionType } from "@/types/api";
 
 const axisTypeLabels: Record<ProductVariantOptionType, string> = {
@@ -30,9 +34,16 @@ const axisTypeLabels: Record<ProductVariantOptionType, string> = {
   weight: "Peso",
 };
 
-export function ProductDetailWorkspace({ productId }: { productId: string }) {
+export function ProductDetailWorkspace({
+  productId,
+  initialTab = "details",
+}: {
+  productId: string;
+  initialTab?: ProductDetailTab;
+}) {
   const {
     canWriteCatalog,
+    effectiveTenantId,
     activeTab,
     setActiveTab,
     product,
@@ -42,6 +53,7 @@ export function ProductDetailWorkspace({ productId }: { productId: string }) {
     loading,
     error,
     refresh,
+    refreshProductPricing,
     name,
     setName,
     description,
@@ -125,7 +137,7 @@ export function ProductDetailWorkspace({ productId }: { productId: string }) {
     cancelEditVariant,
     handleSaveVariantEdit,
     handleDeleteVariant,
-  } = useProductDetailWorkspace(productId);
+  } = useProductDetailWorkspace(productId, initialTab);
 
   if (loading) {
     return (
@@ -181,6 +193,12 @@ export function ProductDetailWorkspace({ productId }: { productId: string }) {
             <Badge variant="primary" size="sm">
               {product.kind}
             </Badge>
+            {product.pricing ? (
+              <Badge variant="success" size="sm">
+                {product.pricing.badgeText ?? "En oferta"} ·{" "}
+                {product.pricing.finalPrice} {product.pricing.currency}
+              </Badge>
+            ) : null}
           </div>
           <p className="mt-1 font-mono text-xs text-muted">{product.slug}</p>
         </div>
@@ -222,6 +240,19 @@ export function ProductDetailWorkspace({ productId }: { productId: string }) {
         >
           <LayersIcon className="h-3.5 w-3.5" />
           Variantes ({variants.length})
+        </Button>
+        <Button
+          role="tab"
+          aria-selected={activeTab === "offers"}
+          variant={activeTab === "offers" ? "primary" : "outline"}
+          size="sm"
+          onClick={() => setActiveTab("offers")}
+        >
+          <TagIcon className="h-3.5 w-3.5" />
+          Ofertas y descuentos
+          {product.pricing ? (
+            <span className="ml-1 inline-block h-2 w-2 rounded-full bg-success" />
+          ) : null}
         </Button>
       </div>
 
@@ -658,6 +689,13 @@ export function ProductDetailWorkspace({ productId }: { productId: string }) {
             </div>
           ) : null}
         </form>
+      ) : activeTab === "offers" ? (
+        <ProductOffersPanel
+          product={product}
+          effectiveTenantId={effectiveTenantId}
+          canWriteCatalog={canWriteCatalog}
+          onPricingChanged={refreshProductPricing}
+        />
       ) : product.kind !== "STOCK" ? (
         <StateCard
           tone="accent"
