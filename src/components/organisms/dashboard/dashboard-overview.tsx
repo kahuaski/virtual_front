@@ -21,12 +21,16 @@ import {
   TrendingUpIcon,
   UsersIcon,
 } from "@/components/atoms/icons";
+import { Select } from "@/components/atoms/select";
+import { ActivityHeatmapLevels } from "@/components/molecules/charts/activity-heatmap-levels";
+import { WaveAreaChart } from "@/components/molecules/charts/wave-area-chart";
 import { KpiCard } from "@/components/molecules/kpi-card";
 import { ProductPrice } from "@/components/molecules/product-price";
 import { authStatusLabels } from "@/components/molecules/status-badge";
 import { getStockHealth } from "@/components/molecules/stock-bar";
 import {
   useDashboardOverview,
+  type DashboardAnalyticsRangeDays,
   type DashboardQuickLink,
 } from "@/hooks/dashboard/use-dashboard-overview";
 import {
@@ -50,10 +54,22 @@ const quickLinkIcons: Record<DashboardQuickLink["icon"], React.ReactNode> = {
 export function DashboardOverview() {
   const {
     user,
+    isSuperAdmin,
     displayName,
     status,
     canReadCatalog,
+    canReadReports,
     catalogSnapshot,
+    analyticsRangeDays,
+    setAnalyticsRangeDays,
+    salesWaveState,
+    heatmapState,
+    heatmapTenants,
+    selectedHeatmapTenantId,
+    setSelectedHeatmapTenantId,
+    waitingForHeatmapTenant,
+    selectedHeatmapSlotKey,
+    setSelectedHeatmapSlotKey,
     quickLinks,
     refreshing,
     handleRefreshSession,
@@ -66,6 +82,7 @@ export function DashboardOverview() {
       aria-labelledby="dashboard-resumen"
       className="min-w-0 space-y-5 sm:space-y-6"
     >
+      {/* Hero Banner */}
       <div
         className={surfacePanelStyles({
           tone: "ink",
@@ -156,100 +173,209 @@ export function DashboardOverview() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-        <KpiCard
-          label="Productos"
-          value={canReadCatalog ? catalogSnapshot.total : "—"}
-          tone="primary"
-          icon={<PackageIcon className="h-4 w-4 sm:h-5 sm:w-5" />}
-        />
-        <KpiCard
-          label="Empresa activa"
-          value={companyDisplay}
-          tone="success"
-          icon={<BuildingIcon className="h-4 w-4 sm:h-5 sm:w-5" />}
-        />
-        <KpiCard
-          label="Stock crítico"
-          value={canReadCatalog ? catalogSnapshot.criticalCount : "—"}
-          tone={catalogSnapshot.criticalCount > 0 ? "danger" : "primary"}
-          icon={
-            catalogSnapshot.criticalCount > 0 ? (
-              <AlertTriangleIcon className="h-4 w-4 sm:h-5 sm:w-5" />
-            ) : (
-              <ShieldIcon className="h-4 w-4 sm:h-5 sm:w-5" />
-            )
-          }
-        />
-      </div>
+      {/* Bento Row 1: Smooth Sales Wave Chart (8 cols) + Stacked KPI Tower (4 cols) */}
+      {canReadReports ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-stretch">
+          <Card
+            padding="md"
+            className="flex flex-col justify-between gap-4 lg:col-span-8"
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <TrendingUpIcon className="h-4 w-4 text-primary-strong" />
+                  <h2 className="font-display text-xl text-foreground sm:text-2xl">
+                    Ventas de la tienda
+                  </h2>
+                </div>
+                <p className="mt-0.5 text-xs text-muted">
+                  Evolución diaria de ingresos netos en el periodo seleccionado.
+                </p>
+              </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <Card padding="none" className="overflow-hidden lg:col-span-5">
-          <div className="flex items-center justify-between border-b border-line px-4 py-3.5 sm:px-5">
-            <div className="flex items-center gap-2">
-              <SparklesIcon className="h-4 w-4 text-accent-strong" />
-              <h2 className="font-display text-xl text-foreground">
-                Módulos habilitados
-              </h2>
-            </div>
-            <Badge variant="primary" size="sm">
-              {quickLinks.length} activos
-            </Badge>
-          </div>
-
-          <div className="p-4 sm:p-5">
-            {quickLinks.length > 0 ? (
-              <div className="flex flex-col gap-3">
-                {quickLinks.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cardStyles({
-                      tone: "default",
-                      padding: "sm",
-                      interactive: true,
-                      className:
-                        "group flex items-start justify-between gap-3 shadow-none",
-                    })}
+              <div className="flex flex-wrap items-center gap-2">
+                {isSuperAdmin && heatmapTenants.length > 0 ? (
+                  <Select
+                    tone="default"
+                    controlSize="sm"
+                    aria-label="Empresa para mapa de calor"
+                    value={selectedHeatmapTenantId}
+                    onChange={(event) =>
+                      setSelectedHeatmapTenantId(event.target.value)
+                    }
+                    className="w-full sm:w-44"
                   >
-                    <div className="flex min-w-0 items-start gap-3">
-                      <span
-                        aria-hidden="true"
-                        className={iconBoxStyles({
-                          tone: "primary",
-                          size: "lg",
-                          className:
-                            "transition-colors duration-150 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground",
-                        })}
-                      >
-                        {quickLinkIcons[item.icon]}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-[11px] font-semibold tracking-wider text-primary-strong uppercase">
-                          {item.eyebrow}
-                        </p>
-                        <h3 className="mt-0.5 font-sans text-base font-bold text-foreground transition-colors duration-150 group-hover:text-primary-strong">
-                          {item.title}
-                        </h3>
-                        <p className="mt-1 text-xs leading-5 text-muted">
-                          {item.description}
-                        </p>
-                      </div>
-                    </div>
-                    <ArrowRightIcon className="mt-1 h-4 w-4 shrink-0 text-muted transition-[transform,color] duration-150 ease-[var(--ease-out-ui)] group-hover:translate-x-0.5 group-hover:text-primary-strong" />
-                  </Link>
-                ))}
+                    {heatmapTenants.map((tenant) => (
+                      <option key={tenant.id} value={tenant.id}>
+                        {tenant.name}
+                      </option>
+                    ))}
+                  </Select>
+                ) : null}
+
+                <Select
+                  tone="default"
+                  controlSize="sm"
+                  aria-label="Periodo del resumen de ventas"
+                  value={String(analyticsRangeDays)}
+                  onChange={(event) =>
+                    setAnalyticsRangeDays(
+                      Number(event.target.value) as DashboardAnalyticsRangeDays,
+                    )
+                  }
+                  className="w-full sm:w-40"
+                >
+                  <option value="7">Últimos 7 días</option>
+                  <option value="30">Últimos 30 días</option>
+                  <option value="90">Últimos 90 días</option>
+                </Select>
+              </div>
+            </div>
+
+            {waitingForHeatmapTenant ? (
+              <p className="py-10 text-center text-xs text-muted">
+                Selecciona una empresa para visualizar su curva de ventas.
+              </p>
+            ) : salesWaveState.loading ? (
+              <p className="py-10 text-center text-xs text-muted" role="status">
+                Cargando curva de ventas…
+              </p>
+            ) : salesWaveState.summary ? (
+              <div className="space-y-3">
+                <WaveAreaChart
+                  series={salesWaveState.summary.series}
+                  currency={salesWaveState.summary.currency}
+                  ariaLabel="Evolución de ventas de la tienda"
+                />
+                <p className="border-t border-line pt-3 text-xs leading-5 text-muted tabular-nums">
+                  {salesWaveState.summary.narrative}
+                </p>
               </div>
             ) : (
-              <p className="text-sm leading-6 text-muted">
-                No hay módulos operativos habilitados para tus permisos
-                actuales.
+              <p className="py-10 text-center text-xs text-muted">
+                Aún no hay ventas registradas para graficar en este periodo.
               </p>
             )}
-          </div>
-        </Card>
+          </Card>
 
-        <Card padding="none" className="overflow-hidden lg:col-span-7">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-span-4 lg:grid-cols-1 lg:gap-4">
+            <KpiCard
+              label="Productos"
+              value={canReadCatalog ? catalogSnapshot.total : "—"}
+              tone="primary"
+              icon={<PackageIcon className="h-4 w-4 sm:h-5 sm:w-5" />}
+            />
+            <KpiCard
+              label="Empresa activa"
+              value={companyDisplay}
+              tone="success"
+              icon={<BuildingIcon className="h-4 w-4 sm:h-5 sm:w-5" />}
+            />
+            <KpiCard
+              label="Stock crítico"
+              value={canReadCatalog ? catalogSnapshot.criticalCount : "—"}
+              tone={catalogSnapshot.criticalCount > 0 ? "danger" : "primary"}
+              icon={
+                catalogSnapshot.criticalCount > 0 ? (
+                  <AlertTriangleIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+                ) : (
+                  <ShieldIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+                )
+              }
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+          <KpiCard
+            label="Productos"
+            value={canReadCatalog ? catalogSnapshot.total : "—"}
+            tone="primary"
+            icon={<PackageIcon className="h-4 w-4 sm:h-5 sm:w-5" />}
+          />
+          <KpiCard
+            label="Empresa activa"
+            value={companyDisplay}
+            tone="success"
+            icon={<BuildingIcon className="h-4 w-4 sm:h-5 sm:w-5" />}
+          />
+          <KpiCard
+            label="Stock crítico"
+            value={canReadCatalog ? catalogSnapshot.criticalCount : "—"}
+            tone={catalogSnapshot.criticalCount > 0 ? "danger" : "primary"}
+            icon={
+              catalogSnapshot.criticalCount > 0 ? (
+                <AlertTriangleIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+              ) : (
+                <ShieldIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+              )
+            }
+          />
+        </div>
+      )}
+
+      {/* Bento Row 2: Leveled Activity Heatmap (7 cols) + Recent Products (5 cols) */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {canReadReports ? (
+          <Card padding="md" className="space-y-4 lg:col-span-7">
+            <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <BarChartIcon className="h-4 w-4 text-primary-strong" />
+                  <h2 className="font-display text-xl text-foreground">
+                    Mapa de calor por niveles
+                  </h2>
+                  <Badge variant="primary" size="sm">
+                    {analyticsRangeDays} días
+                  </Badge>
+                </div>
+                <p className="mt-0.5 text-xs text-muted">
+                  Niveles de intensidad (N0 a N4) por día y franja de 3 horas.
+                </p>
+              </div>
+
+              <ButtonLink href="/analytics" variant="outline" size="sm">
+                Ver analítica
+                <ArrowRightIcon className="h-3.5 w-3.5" />
+              </ButtonLink>
+            </div>
+
+            {waitingForHeatmapTenant ? (
+              <p className="py-4 text-xs text-muted">
+                Selecciona una empresa arriba para consultar su mapa de calor
+                por niveles.
+              </p>
+            ) : heatmapState.loading ? (
+              <p className="py-4 text-xs text-muted" role="status">
+                Cargando niveles de actividad…
+              </p>
+            ) : heatmapState.error ? (
+              <p className="py-4 text-xs font-medium text-danger" role="alert">
+                {heatmapState.error}
+              </p>
+            ) : heatmapState.summary ? (
+              <ActivityHeatmapLevels
+                summary={heatmapState.summary}
+                rangeDays={analyticsRangeDays}
+                selectedSlotKey={selectedHeatmapSlotKey}
+                onSelectSlot={(slot) => setSelectedHeatmapSlotKey(slot.key)}
+              />
+            ) : (
+              <p className="py-4 text-xs text-muted">
+                Aún no hay actividad suficiente registrada para mostrar niveles.
+              </p>
+            )}
+          </Card>
+        ) : null}
+
+        <Card
+          padding="none"
+          className={
+            canReadReports
+              ? "overflow-hidden lg:col-span-5"
+              : "overflow-hidden lg:col-span-12"
+          }
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3.5 sm:px-5">
             <div>
               <h2 className="font-display text-xl text-foreground">
@@ -326,14 +452,14 @@ export function DashboardOverview() {
                 return (
                   <div
                     key={product.id}
-                    className="flex flex-col gap-2.5 px-4 py-3.5 transition-colors duration-150 hover:bg-primary-soft/30 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                    className="flex flex-col gap-2 px-4 py-3 transition-colors duration-150 hover:bg-primary-soft/30 sm:flex-row sm:items-center sm:justify-between sm:px-5"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span
                         aria-hidden="true"
                         className={iconBoxStyles({
                           tone: "primary",
-                          size: "lg",
+                          size: "md",
                           className: "overflow-hidden",
                         })}
                       >
@@ -358,7 +484,7 @@ export function DashboardOverview() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 tabular-nums sm:justify-end">
+                    <div className="flex items-center justify-between gap-2.5 tabular-nums sm:justify-end">
                       <ProductPrice
                         price={price}
                         currency={currency}
@@ -376,6 +502,71 @@ export function DashboardOverview() {
           </div>
         </Card>
       </div>
+
+      {/* Bento Row 3: 3-column Balanced Bento Grid for Enabled Modules */}
+      <Card padding="none" className="overflow-hidden">
+        <div className="flex items-center justify-between border-b border-line px-4 py-3.5 sm:px-5">
+          <div className="flex items-center gap-2">
+            <SparklesIcon className="h-4 w-4 text-accent-strong" />
+            <h2 className="font-display text-xl text-foreground">
+              Módulos habilitados
+            </h2>
+          </div>
+          <Badge variant="primary" size="sm">
+            {quickLinks.length} activos
+          </Badge>
+        </div>
+
+        <div className="p-4 sm:p-5">
+          {quickLinks.length > 0 ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {quickLinks.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cardStyles({
+                    tone: "default",
+                    padding: "sm",
+                    interactive: true,
+                    className:
+                      "group flex items-start justify-between gap-3 shadow-none",
+                  })}
+                >
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span
+                      aria-hidden="true"
+                      className={iconBoxStyles({
+                        tone: "primary",
+                        size: "md",
+                        className:
+                          "transition-colors duration-150 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground",
+                      })}
+                    >
+                      {quickLinkIcons[item.icon]}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-semibold tracking-wider text-primary-strong uppercase">
+                        {item.eyebrow}
+                      </p>
+                      <h3 className="mt-0.5 font-sans text-sm font-bold text-foreground transition-colors duration-150 group-hover:text-primary-strong">
+                        {item.title}
+                      </h3>
+                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted">
+                        {item.description}
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRightIcon className="mt-1 h-4 w-4 shrink-0 text-muted transition-[transform,color] duration-150 ease-[var(--ease-out-ui)] group-hover:translate-x-0.5 group-hover:text-primary-strong" />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm leading-6 text-muted">
+              No hay módulos operativos habilitados para tus permisos actuales.
+            </p>
+          )}
+        </div>
+      </Card>
     </section>
   );
 }

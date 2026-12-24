@@ -8,6 +8,7 @@ import {
   CheckCircleIcon,
   ClipboardListIcon,
   FileTextIcon,
+  PackageIcon,
   RefreshIcon,
   SearchIcon,
   ShieldIcon,
@@ -19,13 +20,14 @@ import { KpiCard } from "@/components/molecules/kpi-card";
 import { Pagination } from "@/components/molecules/pagination";
 import { StateCard } from "@/components/molecules/state-card";
 import {
+  buildSaleNoteWhatsAppUrl,
   ORDER_ALLOWED_TRANSITIONS,
   orderStatusLabels,
   useOrdersWorkspace,
 } from "@/hooks/orders/use-orders-workspace";
 import { cn } from "@/lib/ui/cn";
 import { iconBoxStyles, type BadgeVariant } from "@/lib/ui/variants";
-import type { OrderStatus } from "@/types/api";
+import type { OrderShipmentDeliveryType, OrderStatus } from "@/types/api";
 
 const orderStatusVariants: Record<OrderStatus, BadgeVariant> = {
   PENDING: "accent",
@@ -45,6 +47,8 @@ export function OrdersWorkspace() {
   const {
     isSuperAdmin,
     canWriteSales,
+    canReadShipping,
+    canWriteShipping,
     tenants,
     selectedTenantId,
     setSelectedTenantId,
@@ -65,8 +69,23 @@ export function OrdersWorkspace() {
     transitioningId,
     issuingNoteId,
     saleNotesByOrder,
+    copiedNoteOrderId,
     handleTransitionStatus,
     handleIssueSaleNote,
+    handleCopySaleNoteLink,
+    selectedShipment,
+    loadingShipment,
+    deliveryType,
+    setDeliveryType,
+    creatingShipmentId,
+    syncingShipmentId,
+    loadingTrackingId,
+    downloadingLabelId,
+    trackingByOrder,
+    handleCreateShipment,
+    handleSyncShipment,
+    handleLoadTracking,
+    handleDownloadLabel,
     refresh,
     goToPreviousPage,
     goToNextPage,
@@ -75,18 +94,21 @@ export function OrdersWorkspace() {
   const selectedNote = selectedOrder
     ? saleNotesByOrder[selectedOrder.id]
     : undefined;
+  const selectedTracking = selectedOrder
+    ? trackingByOrder[selectedOrder.id]
+    : undefined;
+  const selectedShippingAmount = Number(selectedOrder?.shippingAmount ?? "0");
 
   return (
-    <section className="min-w-0 space-y-5 sm:space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <section className="min-w-0 space-y-4">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <h1 className="font-display text-2xl text-foreground sm:text-3xl lg:text-4xl">
             Órdenes y Ventas
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted">
-            Ciclo de vida real de órdenes (`PENDING → PAID → COMPLETED /
-            CANCELLED`), efectos automáticos en stock y emisión de notas de
-            venta PDF.
+            Ciclo de vida real de órdenes, datos de entrega, guías de envío
+            Jetby y emisión de notas de venta PDF.
           </p>
         </div>
 
@@ -159,7 +181,7 @@ export function OrdersWorkspace() {
               value={search}
               enterKeyHint="search"
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Buscar por número de orden o cliente…"
+              placeholder="Buscar por orden, cliente, ciudad o producto…"
               aria-label="Buscar órdenes"
               className="pl-9"
             />
@@ -184,8 +206,13 @@ export function OrdersWorkspace() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className={cn(selectedOrder ? "lg:col-span-7" : "lg:col-span-12")}>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div
+          className={cn(
+            "min-w-0",
+            selectedOrder ? "lg:col-span-7" : "lg:col-span-12",
+          )}
+        >
           {loading ? (
             <StateCard message="Cargando órdenes…" role="status" />
           ) : error ? (
@@ -194,34 +221,53 @@ export function OrdersWorkspace() {
             <StateCard message="No hay órdenes registradas para este filtro." />
           ) : (
             <Card padding="none" className="overflow-hidden">
-              <div className="md:overflow-x-auto">
+              <div className="overflow-x-auto">
                 <table className="block w-full border-collapse text-left md:table">
                   <thead className="hidden md:table-header-group">
                     <tr className="border-b border-line bg-primary-soft/20 text-[11px] font-semibold tracking-wider text-muted uppercase">
-                      <th className="px-4 py-3">Orden</th>
-                      <th className="px-4 py-3">Cliente</th>
-                      <th className="px-4 py-3 text-right">Total</th>
-                      <th className="px-4 py-3">Estado</th>
-                      <th className="px-4 py-3 text-right">Detalle</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">Orden</th>
+                      <th className="px-3 py-2.5">Cliente / Destino</th>
+                      <th className="px-3 py-2.5 text-right whitespace-nowrap">
+                        Total
+                      </th>
+                      {!selectedOrder ? (
+                        <th className="px-3 py-2.5 whitespace-nowrap">
+                          Estado
+                        </th>
+                      ) : null}
+                      <th className="px-3 py-2.5 text-right whitespace-nowrap">
+                        Detalle
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="block divide-y divide-line md:table-row-group">
                     {filteredItems.map((order) => {
                       const isSelected = selectedOrder?.id === order.id;
+                      const shippingCost = Number(order.shippingAmount ?? "0");
 
                       return (
                         <tr
                           key={order.id}
                           className={cn(
-                            "block p-4 transition-colors duration-150 md:table-row md:p-0 md:hover:bg-primary-soft/30",
+                            "block p-3 transition-colors duration-150 md:table-row md:p-0 md:hover:bg-primary-soft/30",
                             isSelected ? "bg-primary-soft/35" : "bg-surface",
                           )}
                         >
-                          <td className="block md:table-cell md:px-4 md:py-3.5">
-                            <p className="font-mono text-sm font-bold text-foreground">
-                              {order.number}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-muted">
+                          <td className="block md:table-cell md:px-3 md:py-2.5 md:align-middle">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="font-mono text-xs font-bold whitespace-nowrap text-foreground sm:text-sm">
+                                {order.number}
+                              </p>
+                              {selectedOrder ? (
+                                <Badge
+                                  variant={orderStatusVariants[order.status]}
+                                  size="sm"
+                                >
+                                  {orderStatusLabels[order.status]}
+                                </Badge>
+                              ) : null}
+                            </div>
+                            <p className="mt-0.5 text-[11px] whitespace-nowrap text-muted">
                               {order.items.length} ítem(s) ·{" "}
                               {new Date(order.createdAt).toLocaleDateString(
                                 "es-EC",
@@ -229,39 +275,54 @@ export function OrdersWorkspace() {
                             </p>
                           </td>
 
-                          <td className="mt-2 block md:mt-0 md:table-cell md:px-4 md:py-3.5">
+                          <td className="mt-1.5 block min-w-0 md:mt-0 md:table-cell md:max-w-[220px] md:px-3 md:py-2.5 md:align-middle">
                             <p className="truncate text-sm font-medium text-foreground">
                               {order.customer.name ?? "Sin nombre"}
                             </p>
                             <p className="truncate text-xs text-muted">
+                              {order.customer.city
+                                ? `${order.customer.city} · `
+                                : ""}
                               {order.customer.email ??
                                 order.customer.phone ??
                                 "—"}
                             </p>
                           </td>
 
-                          <td className="mt-2 flex items-center justify-between tabular-nums md:mt-0 md:table-cell md:px-4 md:py-3.5 md:text-right">
+                          <td className="mt-1.5 flex items-center justify-between tabular-nums md:mt-0 md:table-cell md:px-3 md:py-2.5 md:text-right md:align-middle">
                             <span className="text-xs font-semibold text-muted uppercase md:hidden">
                               Total
                             </span>
-                            <span className="text-sm font-bold text-foreground">
-                              {order.total} {order.currency}
-                            </span>
+                            <div className="whitespace-nowrap">
+                              <span className="text-sm font-bold text-foreground">
+                                {order.total} {order.currency}
+                              </span>
+                              {shippingCost > 0 ? (
+                                <p className="max-w-[150px] truncate text-[11px] text-muted md:ml-auto">
+                                  Envío {order.shippingAmount}
+                                  {order.shippingCarrierName
+                                    ? ` · ${order.shippingCarrierName}`
+                                    : ""}
+                                </p>
+                              ) : null}
+                            </div>
                           </td>
 
-                          <td className="mt-2 flex items-center justify-between md:mt-0 md:table-cell md:px-4 md:py-3.5">
-                            <span className="text-xs font-semibold text-muted uppercase md:hidden">
-                              Estado
-                            </span>
-                            <Badge
-                              variant={orderStatusVariants[order.status]}
-                              size="sm"
-                            >
-                              {orderStatusLabels[order.status]}
-                            </Badge>
-                          </td>
+                          {!selectedOrder ? (
+                            <td className="mt-1.5 flex items-center justify-between md:mt-0 md:table-cell md:px-3 md:py-2.5 md:align-middle">
+                              <span className="text-xs font-semibold text-muted uppercase md:hidden">
+                                Estado
+                              </span>
+                              <Badge
+                                variant={orderStatusVariants[order.status]}
+                                size="sm"
+                              >
+                                {orderStatusLabels[order.status]}
+                              </Badge>
+                            </td>
+                          ) : null}
 
-                          <td className="mt-3 block md:mt-0 md:table-cell md:px-4 md:py-3.5 md:text-right">
+                          <td className="mt-2.5 block md:mt-0 md:table-cell md:px-3 md:py-2.5 md:text-right md:align-middle">
                             <Button
                               variant={isSelected ? "primary" : "outline"}
                               size="sm"
@@ -278,7 +339,7 @@ export function OrdersWorkspace() {
                 </table>
               </div>
 
-              <div className="border-t border-line px-4 py-3.5">
+              <div className="border-t border-line px-3 py-3">
                 <Pagination
                   page={page}
                   totalPages={totalPages}
@@ -291,10 +352,10 @@ export function OrdersWorkspace() {
         </div>
 
         {selectedOrder ? (
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <Card padding="none" className="overflow-hidden">
-              <div className="flex items-start justify-between gap-3 border-b border-line bg-primary-soft/25 px-4 py-3.5 sm:px-5">
-                <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex items-start justify-between gap-2 border-b border-line bg-primary-soft/25 px-3.5 py-3">
+                <div className="flex min-w-0 items-center gap-2">
                   <span
                     aria-hidden="true"
                     className={iconBoxStyles({ tone: "primary", size: "sm" })}
@@ -302,16 +363,21 @@ export function OrdersWorkspace() {
                     <ClipboardListIcon className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <h2 className="font-mono text-sm font-bold text-foreground">
+                    <h2 className="font-mono text-sm font-bold whitespace-nowrap text-foreground">
                       {selectedOrder.number}
                     </h2>
-                    <div className="mt-1">
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <Badge
                         variant={orderStatusVariants[selectedOrder.status]}
                         size="sm"
                       >
                         {orderStatusLabels[selectedOrder.status]}
                       </Badge>
+                      {selectedOrder.shippingCarrierName ? (
+                        <Badge variant="neutral" size="sm">
+                          {selectedOrder.shippingCarrierName}
+                        </Badge>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -325,24 +391,45 @@ export function OrdersWorkspace() {
                 </Button>
               </div>
 
-              <div className="space-y-4 p-4 sm:p-5">
+              <div className="space-y-3 p-3.5">
                 <div className="rounded-ui border border-line bg-surface p-3 text-xs">
                   <p className="font-semibold tracking-wider text-muted uppercase">
                     Datos del cliente y entrega
                   </p>
                   <p className="mt-1.5 font-semibold text-foreground">
                     {selectedOrder.customer.name ?? "Sin nombre registrado"}
+                    {selectedOrder.customer.taxId ? (
+                      <span className="ml-1.5 font-mono text-[11px] font-normal text-muted">
+                        ({selectedOrder.customer.taxId})
+                      </span>
+                    ) : null}
                   </p>
                   <p className="mt-0.5 text-muted">
                     {selectedOrder.customer.email ?? "Sin email"} ·{" "}
                     {selectedOrder.customer.phone ?? "Sin teléfono"}
                   </p>
-                  <p className="mt-1 text-muted">
+                  <p className="mt-1.5 text-muted">
                     Dirección:{" "}
                     <span className="text-foreground">
                       {selectedOrder.customer.address ?? "No especificada"}
                     </span>
                   </p>
+                  {selectedOrder.customer.city ? (
+                    <p className="mt-0.5 text-muted">
+                      Ciudad:{" "}
+                      <span className="font-medium text-foreground">
+                        {selectedOrder.customer.city}
+                      </span>
+                    </p>
+                  ) : null}
+                  {selectedOrder.customer.reference ? (
+                    <p className="mt-0.5 text-muted">
+                      Referencia:{" "}
+                      <span className="text-foreground">
+                        {selectedOrder.customer.reference}
+                      </span>
+                    </p>
+                  ) : null}
                 </div>
 
                 <div>
@@ -353,22 +440,31 @@ export function OrdersWorkspace() {
                     {selectedOrder.items.map((item) => (
                       <li
                         key={item.id}
-                        className="flex items-center justify-between gap-3 px-3 py-2 text-xs"
+                        className="flex items-center justify-between gap-3 px-3 py-2.5 text-xs"
                       >
                         <div className="min-w-0">
-                          <p className="truncate font-mono text-foreground">
-                            {item.productId}
+                          <p className="truncate font-semibold text-foreground">
+                            {item.productName ?? item.productId}
                           </p>
-                          <p className="text-[11px] text-muted tabular-nums">
+                          <p className="mt-0.5 text-[11px] text-muted tabular-nums">
                             {item.quantity} × {item.unitPrice}{" "}
                             {selectedOrder.currency}
                             {Number(item.discountAmount) > 0
                               ? ` · desc. -${item.discountAmount}`
                               : ""}
                           </p>
-                          {item.productVariantId ? (
+                          {item.variantTitle ? (
+                            <p className="mt-0.5 truncate text-[11px] font-medium text-primary-strong">
+                              Variante: {item.variantTitle}
+                            </p>
+                          ) : item.productVariantId ? (
                             <p className="mt-0.5 truncate font-mono text-[10px] text-primary-strong">
                               Variante: {item.productVariantId}
+                            </p>
+                          ) : null}
+                          {item.unitCode ? (
+                            <p className="mt-0.5 truncate font-mono text-[10px] text-muted">
+                              Unidad: {item.unitCode}
                             </p>
                           ) : null}
                         </div>
@@ -402,6 +498,19 @@ export function OrdersWorkspace() {
                       -{selectedOrder.discountAmount} {selectedOrder.currency}
                     </dd>
                   </div>
+                  <div className="flex justify-between">
+                    <dt className="text-muted">
+                      Envío
+                      {selectedOrder.shippingCarrierName
+                        ? ` (${selectedOrder.shippingCarrierName})`
+                        : ""}
+                    </dt>
+                    <dd className="font-medium text-foreground">
+                      {selectedShippingAmount > 0
+                        ? `${selectedOrder.shippingAmount} ${selectedOrder.currency}`
+                        : `0.00 ${selectedOrder.currency}`}
+                    </dd>
+                  </div>
                   <div className="flex justify-between border-t border-line pt-2 text-sm font-bold">
                     <dt className="text-foreground">Total</dt>
                     <dd className="text-primary-strong">
@@ -409,6 +518,191 @@ export function OrdersWorkspace() {
                     </dd>
                   </div>
                 </dl>
+
+                {/* Jetby Shipment Management */}
+                {canReadShipping ? (
+                  <div className="space-y-2.5 rounded-ui border border-line bg-background/40 p-3 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <PackageIcon className="h-3.5 w-3.5 text-primary-strong" />
+                        <p className="font-semibold tracking-wider text-foreground uppercase">
+                          Envío Jetby
+                        </p>
+                      </div>
+                      {selectedShipment ? (
+                        <Badge variant="primary" size="sm">
+                          {selectedShipment.status}
+                        </Badge>
+                      ) : null}
+                    </div>
+
+                    {loadingShipment ? (
+                      <p className="text-muted">Consultando estado de envío…</p>
+                    ) : selectedShipment ? (
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-1.5 text-[11px] tabular-nums">
+                          <p className="text-muted">
+                            Guía:{" "}
+                            <strong className="font-mono text-foreground">
+                              {selectedShipment.guiaNumero ?? "Pendiente"}
+                            </strong>
+                          </p>
+                          <p className="text-muted">
+                            Carrier:{" "}
+                            <strong className="text-foreground">
+                              {selectedShipment.carrierName ??
+                                selectedShipment.carrierCode ??
+                                "—"}
+                            </strong>
+                          </p>
+                          <p className="text-muted">
+                            Peso:{" "}
+                            <strong className="text-foreground">
+                              {selectedShipment.pesoKg} kg
+                            </strong>
+                          </p>
+                          <p className="text-muted">
+                            Flete:{" "}
+                            <strong className="text-foreground">
+                              {selectedShipment.valorFlete ?? "—"}
+                            </strong>
+                          </p>
+                        </div>
+
+                        {selectedShipment.lastEventDescription ? (
+                          <p className="rounded-ui border border-line bg-surface px-2.5 py-1.5 text-[11px] text-muted">
+                            Último evento:{" "}
+                            <span className="font-medium text-foreground">
+                              {selectedShipment.lastEventDescription}
+                            </span>
+                          </p>
+                        ) : null}
+
+                        <div className="flex flex-wrap gap-1.5">
+                          {canWriteShipping ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={syncingShipmentId === selectedOrder.id}
+                              onClick={() => handleSyncShipment(selectedOrder)}
+                            >
+                              <RefreshIcon className="h-3 w-3" />
+                              {syncingShipmentId === selectedOrder.id
+                                ? "Sincronizando…"
+                                : "Sincronizar"}
+                            </Button>
+                          ) : null}
+                          {selectedShipment.guiaNumero ? (
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={
+                                  loadingTrackingId === selectedOrder.id
+                                }
+                                onClick={() =>
+                                  handleLoadTracking(selectedOrder)
+                                }
+                              >
+                                {loadingTrackingId === selectedOrder.id
+                                  ? "Consultando…"
+                                  : "Ver rastreo"}
+                              </Button>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                disabled={
+                                  downloadingLabelId === selectedOrder.id
+                                }
+                                onClick={() =>
+                                  handleDownloadLabel(selectedOrder)
+                                }
+                              >
+                                <FileTextIcon className="h-3 w-3" />
+                                {downloadingLabelId === selectedOrder.id
+                                  ? "Descargando…"
+                                  : "Etiqueta PDF"}
+                              </Button>
+                            </>
+                          ) : null}
+                        </div>
+
+                        {selectedTracking ? (
+                          <div className="space-y-1.5 border-t border-line pt-2">
+                            <p className="text-[11px] font-semibold text-foreground">
+                              Rastreo guía {selectedTracking.guia}
+                              {selectedTracking.estadoExterno
+                                ? ` · ${selectedTracking.estadoExterno}`
+                                : ""}
+                            </p>
+                            {selectedTracking.timeline.length === 0 ? (
+                              <p className="text-[11px] text-muted">
+                                Sin eventos de rastreo reportados todavía.
+                              </p>
+                            ) : (
+                              <ul className="max-h-36 space-y-1 overflow-y-auto text-[11px]">
+                                {selectedTracking.timeline.map((ev, index) => (
+                                  <li
+                                    key={`${ev.fecha ?? index}-${index}`}
+                                    className="rounded-ui border border-line bg-surface px-2 py-1"
+                                  >
+                                    <p className="font-semibold text-foreground">
+                                      {ev.estado ?? ev.descripcion ?? "Evento"}
+                                    </p>
+                                    <p className="text-muted">
+                                      {[ev.ubicacion, ev.fecha]
+                                        .filter(Boolean)
+                                        .join(" · ")}
+                                    </p>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : canWriteShipping &&
+                      (selectedOrder.status === "PAID" ||
+                        selectedOrder.status === "COMPLETED") ? (
+                      <div className="space-y-2">
+                        <p className="text-[11px] text-muted">
+                          Esta orden aún no tiene guía registrada en Jetby.
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Select
+                            tone="default"
+                            controlSize="sm"
+                            aria-label="Tipo de entrega Jetby"
+                            value={deliveryType}
+                            onChange={(event) =>
+                              setDeliveryType(
+                                event.target.value as OrderShipmentDeliveryType,
+                              )
+                            }
+                            className="w-36"
+                          >
+                            <option value="domicilio">Domicilio</option>
+                            <option value="agencia">Agencia</option>
+                          </Select>
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            disabled={creatingShipmentId === selectedOrder.id}
+                            onClick={() => handleCreateShipment(selectedOrder)}
+                          >
+                            {creatingShipmentId === selectedOrder.id
+                              ? "Generando guía…"
+                              : "Generar guía Jetby"}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-muted">
+                        Sin guía Jetby registrada para esta orden.
+                      </p>
+                    )}
+                  </div>
+                ) : null}
 
                 {canWriteSales &&
                 ORDER_ALLOWED_TRANSITIONS[selectedOrder.status].length > 0 ? (
@@ -443,6 +737,16 @@ export function OrdersWorkspace() {
 
                 {selectedOrder.status === "COMPLETED" && canWriteSales ? (
                   <div className="space-y-2 border-t border-line pt-4">
+                    {selectedOrder.customer.email ? (
+                      <p className="rounded-ui border border-primary-line/70 bg-primary-soft/35 px-2.5 py-1.5 text-[11px] text-primary-strong">
+                        Envío automático por correo (Resend) activo para{" "}
+                        <strong className="break-all">
+                          {selectedOrder.customer.email}
+                        </strong>{" "}
+                        al emitir la nota de venta.
+                      </p>
+                    ) : null}
+
                     <Button
                       variant="secondary"
                       size="sm"
@@ -455,15 +759,49 @@ export function OrdersWorkspace() {
                         ? "Emitiendo PDF…"
                         : "Emitir / consultar Nota de Venta PDF"}
                     </Button>
+
                     {selectedNote ? (
-                      <a
-                        href={selectedNote.pdfUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="block rounded-ui border border-primary-line bg-primary-soft px-3 py-2 text-center text-xs font-semibold text-primary-strong hover:bg-primary-soft/80"
-                      >
-                        Abrir Nota {selectedNote.number} (PDF)
-                      </a>
+                      <div className="space-y-2">
+                        <a
+                          href={selectedNote.pdfUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block rounded-ui border border-primary-line bg-primary-soft px-3 py-2 text-center text-xs font-semibold text-primary-strong hover:bg-primary-soft/80"
+                        >
+                          Abrir Nota {selectedNote.number} (PDF)
+                        </a>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <a
+                            href={
+                              buildSaleNoteWhatsAppUrl(
+                                selectedOrder,
+                                selectedNote,
+                              ) ?? "#"
+                            }
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-8 items-center justify-center rounded-ui border border-success/40 bg-success/10 px-2.5 py-1.5 text-center text-xs font-semibold text-success transition-colors hover:bg-success/15"
+                          >
+                            Enviar por WhatsApp
+                          </a>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              handleCopySaleNoteLink(
+                                selectedOrder.id,
+                                selectedNote.pdfUrl,
+                              )
+                            }
+                          >
+                            {copiedNoteOrderId === selectedOrder.id
+                              ? "Enlace copiado"
+                              : "Copiar link PDF"}
+                          </Button>
+                        </div>
+                      </div>
                     ) : null}
                   </div>
                 ) : null}

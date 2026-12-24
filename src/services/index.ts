@@ -14,6 +14,7 @@ import { productsService } from "./products.service";
 import { rbacService } from "./rbac.service";
 import { reportsService } from "./reports.service";
 import { saleNotesService } from "./sale-notes.service";
+import { shippingService } from "./shipping.service";
 import { tenantsService } from "./tenants.service";
 import { usersService } from "./users.service";
 
@@ -34,6 +35,7 @@ export {
   rbacService,
   reportsService,
   saleNotesService,
+  shippingService,
   tenantsService,
   usersService,
 };
@@ -55,6 +57,7 @@ export const services = {
   payments: paymentsService,
   reports: reportsService,
   saleNotes: saleNotesService,
+  shipping: shippingService,
   users: usersService,
   tenants: tenantsService,
 };

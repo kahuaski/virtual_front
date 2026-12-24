@@ -49,8 +49,8 @@ export function DashboardSidebar() {
   const adminItems = items.filter((item) => item.section === "administration");
 
   return (
-    <aside className="hidden h-full w-64 shrink-0 overflow-hidden border-r border-line bg-surface lg:flex lg:flex-col">
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5">
+    <aside className="hidden h-full w-56 shrink-0 overflow-hidden border-r border-line bg-surface lg:flex lg:flex-col xl:w-60">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4">
         <Link
           href="/dashboard"
           aria-label="Ir al dashboard"
@@ -75,10 +75,10 @@ export function DashboardSidebar() {
         </Badge>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
         <nav
           aria-label="Navegación principal del panel"
-          className="flex flex-col gap-6"
+          className="flex flex-col gap-5"
         >
           <div>
             <p className="px-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
@@ -120,7 +120,7 @@ export function DashboardSidebar() {
         </nav>
       </div>
 
-      <div className="shrink-0 border-t border-line p-4">
+      <div className="shrink-0 border-t border-line p-3">
         <div className="rounded-ui border border-line bg-surface p-3">
           <div className="flex items-center gap-2 text-xs font-medium text-foreground">
             <ShieldIcon className="h-3.5 w-3.5 shrink-0 text-primary-strong" />

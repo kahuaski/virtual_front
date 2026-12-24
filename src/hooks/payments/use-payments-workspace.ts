@@ -31,7 +31,7 @@ import type {
 const PAGE_LIMIT = 15;
 const MAX_BANK_ACCOUNTS = 20;
 
-export type PaymentsWorkspaceTab = "evidences" | "settings";
+export type PaymentsWorkspaceTab = "evidences" | "settings" | "shipping";
 
 export const evidenceStatusLabels: Record<PaymentEvidenceStatus, string> = {
   UNMATCHED: "Sin emparejar",

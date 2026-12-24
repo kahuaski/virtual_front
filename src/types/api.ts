@@ -275,6 +275,30 @@ export interface UpdateTenantPaymentSettingsInput {
   bankDetails?: Record<string, unknown>;
 }
 
+export interface TenantShippingAddress {
+  id: string | null;
+  tenantId: string;
+  label: string | null;
+  line1: string;
+  line2: string | null;
+  city: string;
+  stateProvince: string | null;
+  postalCode: string | null;
+  countryCode: string;
+  isDefaultFallback: boolean;
+}
+
+export interface UpdateTenantShippingAddressInput {
+  tenantId?: string;
+  label?: string | null;
+  line1: string;
+  line2?: string | null;
+  city: string;
+  stateProvince?: string | null;
+  postalCode?: string | null;
+  countryCode?: string;
+}
+
 export type ProductKind = "STOCK" | "UNIQUE";
 export type ProductCatalogStatus = "ACTIVE" | "INACTIVE";
 export type ProductStockStatus = "OUT_OF_STOCK" | "LOW" | "IN_STOCK";
@@ -722,13 +746,19 @@ export interface OrderCustomer {
   email: string | null;
   phone: string | null;
   address: string | null;
+  city?: string | null;
+  cityGeoId?: number | null;
+  reference?: string | null;
 }
 
 export interface OrderItem {
   id: string;
   productId: string;
+  productName?: string | null;
   productUnitId: string | null;
+  unitCode?: string | null;
   productVariantId?: string | null;
+  variantTitle?: string | null;
   quantity: number;
   unitPrice: string;
   offerId: string | null;
@@ -745,6 +775,9 @@ export interface Order {
   currency: string;
   subtotal: string;
   discountAmount: string;
+  shippingAmount?: string;
+  shippingCarrierCode?: string | null;
+  shippingCarrierName?: string | null;
   total: string;
   customerId: string | null;
   customer: OrderCustomer;
@@ -767,20 +800,148 @@ export interface OrderAttributionInput {
   referrer?: string;
 }
 
+export interface OrderShippingInput {
+  amount: string;
+  carrierCode?: string;
+  carrierName?: string;
+}
+
 export interface OrderCustomerInput {
   name?: string;
   taxId?: string;
   email?: string;
   phone?: string;
   address?: string;
+  city?: string;
+  cityGeoId?: number;
+  reference?: string;
 }
 
 export interface CreateOrderInput {
   tenantId?: string;
   customerId?: string;
   customer?: OrderCustomerInput;
+  shipping?: OrderShippingInput;
   attribution?: OrderAttributionInput;
   items: CreateOrderItemInput[];
+}
+
+export interface JetbyConfig {
+  configured: boolean;
+  tenantId: string;
+  hasApiKey: boolean;
+  hasWebhookSecret: boolean;
+  warehouseId: number | null;
+  originGeoId: number | null;
+  originName: string | null;
+  defaultCarriers: string[];
+  enableCod: boolean;
+  defaultWeightGrams: number;
+  isActive: boolean;
+  lastPingAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface UpsertJetbyConfigInput {
+  tenantId?: string;
+  apiKey?: string;
+  warehouseId?: number | null;
+  originGeoId?: number | null;
+  originName?: string | null;
+  webhookSecret?: string | null;
+  defaultCarriers?: string[];
+  enableCod?: boolean;
+  defaultWeightGrams?: number;
+  isActive?: boolean;
+}
+
+export interface JetbyWarehouse {
+  id: number;
+  nombre: string;
+  direccion: string | null;
+  geoId: number | null;
+  contactoTelefono: string | null;
+  estado: number | null;
+}
+
+export interface JetbyTestResponse {
+  ping: {
+    ok: boolean;
+    cliente: string | null;
+    scopes: string[];
+    requestsHoy: number | null;
+    limiteDia: number | null;
+    limiteMinuto: number | null;
+  };
+  warehouses: JetbyWarehouse[];
+}
+
+export type OrderShipmentDeliveryType = "domicilio" | "agencia";
+
+export interface CreateOrderShipmentInput {
+  tenantId?: string;
+  destinoGeoId?: number;
+  destinoNombre?: string;
+  destinoDireccion?: string;
+  destinoTelefono?: string;
+  destinoIdentificacion?: string;
+  carrierId?: string;
+  pesoKg?: number;
+  valorDeclarado?: number;
+  conRecaudo?: boolean;
+  valorCobrar?: number;
+  contenido?: string;
+  tipoEntrega?: OrderShipmentDeliveryType;
+  laarAgenciaId?: number;
+  servientregaOficinaId?: number;
+  permitirApertura?: boolean;
+}
+
+export interface OrderShipment {
+  id: string;
+  tenantId: string;
+  orderId: string;
+  provider: string;
+  jetbyPedidoId: number | null;
+  jetbyGuiaId: number | null;
+  guiaNumero: string | null;
+  codigoInterno: string | null;
+  carrierCode: string | null;
+  carrierName: string | null;
+  destinoGeoId: number;
+  destinoNombre: string;
+  destinoDireccion: string;
+  destinoTelefono: string;
+  destinoIdentificacion: string | null;
+  pesoKg: string;
+  valorDeclarado: string;
+  conRecaudo: boolean;
+  valorCobrar: string;
+  valorFlete: string | null;
+  tipoEntrega: string;
+  status: string;
+  trackingUrl: string | null;
+  avisos: string[];
+  lastEventDescription: string | null;
+  lastEventAt: string | null;
+  deliveredAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface JetbyTrackingEvent {
+  estado: string | null;
+  descripcion: string | null;
+  ubicacion: string | null;
+  fecha: string | null;
+}
+
+export interface JetbyTrackingResponse {
+  guia: string;
+  transportadora: string | null;
+  estadoExterno: string | null;
+  fechaActualizacion: string | null;
+  timeline: JetbyTrackingEvent[];
 }
 
 export interface ListOrdersParams {

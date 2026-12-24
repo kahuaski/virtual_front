@@ -18,6 +18,7 @@ import {
   reportsService,
   saleNotesService,
   services,
+  shippingService,
   tenantsService,
   usersService,
 } from "@/services";
@@ -654,6 +655,90 @@ describe("services", () => {
         params: { tenantId: "t1" },
         headers: { "x-tenant-id": "t1" },
       });
+    });
+
+    it("consulta, crea, sincroniza y rastrea envíos Jetby con x-tenant-id", async () => {
+      await shippingService.getJetbyConfig("t1");
+      await shippingService.saveJetbyConfig({
+        tenantId: "t1",
+        originName: "Quito",
+        isActive: true,
+      });
+      await shippingService.testJetbyConnection("t1");
+      await shippingService.getOrderShipment("ord-1", "t1");
+      await shippingService.createOrderShipment("ord-1", {
+        tenantId: "t1",
+        carrierId: "servientrega",
+        tipoEntrega: "domicilio",
+      });
+      await shippingService.syncOrderShipment("ord-1", "t1");
+      await shippingService.getOrderTracking("ord-1", "t1");
+
+      expect(http.get).toHaveBeenCalledWith("/integrations/jetby/config", {
+        params: { tenantId: "t1" },
+        headers: { "x-tenant-id": "t1" },
+        signal: undefined,
+      });
+      expect(http.patch).toHaveBeenCalledWith("/integrations/jetby/config", {
+        headers: { "x-tenant-id": "t1" },
+        body: { tenantId: "t1", originName: "Quito", isActive: true },
+      });
+      expect(http.post).toHaveBeenCalledWith("/integrations/jetby/test", {
+        params: { tenantId: "t1" },
+        headers: { "x-tenant-id": "t1" },
+      });
+      expect(http.get).toHaveBeenCalledWith("/orders/ord-1/shipment", {
+        params: { tenantId: "t1" },
+        headers: { "x-tenant-id": "t1" },
+        signal: undefined,
+        silent: true,
+      });
+      expect(http.post).toHaveBeenCalledWith("/orders/ord-1/shipment/jetby", {
+        headers: { "x-tenant-id": "t1" },
+        body: {
+          tenantId: "t1",
+          carrierId: "servientrega",
+          tipoEntrega: "domicilio",
+        },
+      });
+      expect(http.post).toHaveBeenCalledWith("/orders/ord-1/shipment/sync", {
+        params: { tenantId: "t1" },
+        headers: { "x-tenant-id": "t1" },
+      });
+      expect(http.get).toHaveBeenCalledWith("/orders/ord-1/shipment/tracking", {
+        params: { tenantId: "t1" },
+        headers: { "x-tenant-id": "t1" },
+        signal: undefined,
+      });
+
+      await tenantsService.getShippingAddress("t1");
+      await tenantsService.updateShippingAddress({
+        tenantId: "t1",
+        line1: "La Ofelia, casa blanca",
+        city: "Quito",
+        countryCode: "EC",
+      });
+
+      expect(http.get).toHaveBeenCalledWith(
+        "/tenants/current/shipping-address",
+        {
+          params: { tenantId: "t1" },
+          headers: { "x-tenant-id": "t1" },
+          signal: undefined,
+        },
+      );
+      expect(http.patch).toHaveBeenCalledWith(
+        "/tenants/current/shipping-address",
+        {
+          body: {
+            tenantId: "t1",
+            line1: "La Ofelia, casa blanca",
+            city: "Quito",
+            countryCode: "EC",
+          },
+          headers: { "x-tenant-id": "t1" },
+        },
+      );
     });
   });
 });

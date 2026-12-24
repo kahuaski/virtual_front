@@ -17,6 +17,7 @@ export interface RequestOptions {
   signal?: AbortSignal;
   skipAuth?: boolean;
   skipRefresh?: boolean;
+  silent?: boolean;
 }
 
 type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -225,7 +226,7 @@ export async function request<T>(
       throw normalized;
     }
 
-    if (!isExpectedAuthFailure(path, normalized)) {
+    if (!options.silent && !isExpectedAuthFailure(path, normalized)) {
       showGlobalError(normalized);
     }
 

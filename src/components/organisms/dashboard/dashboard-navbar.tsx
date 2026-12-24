@@ -62,7 +62,7 @@ export function DashboardNavbar() {
   return (
     <>
       <header className="z-30 shrink-0 border-b border-line bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur-xs">
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-14 w-full max-w-[1600px] items-center justify-between gap-3 px-3 sm:px-4 lg:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <Button
               variant="outline"

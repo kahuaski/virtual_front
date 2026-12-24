@@ -13,7 +13,7 @@ export function AppShellTemplate({ children }: AppShellTemplateProps) {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <DashboardNavbar />
         <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:gap-6 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+          <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-3 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:gap-5 sm:px-4 sm:py-4 lg:px-5 lg:py-5">
             {children}
           </div>
         </main>

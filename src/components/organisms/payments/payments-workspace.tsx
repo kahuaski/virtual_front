@@ -10,6 +10,7 @@ import {
   CheckCircleIcon,
   CreditCardIcon,
   FileTextIcon,
+  PackageIcon,
   PlusIcon,
   RefreshIcon,
   ShieldIcon,
@@ -25,6 +26,7 @@ import { Textarea } from "@/components/atoms/textarea";
 import { KpiCard } from "@/components/molecules/kpi-card";
 import { Pagination } from "@/components/molecules/pagination";
 import { StateCard } from "@/components/molecules/state-card";
+import { TenantShippingAddressPanel } from "@/components/organisms/payments/tenant-shipping-address-panel";
 import {
   bankAccountTypeLabels,
   evidenceStatusLabels,
@@ -238,16 +240,28 @@ export function PaymentsWorkspace() {
         </Button>
 
         {canReadSettings ? (
-          <Button
-            role="tab"
-            aria-selected={activeTab === "settings"}
-            variant={activeTab === "settings" ? "primary" : "outline"}
-            size="sm"
-            onClick={() => setActiveTab("settings")}
-          >
-            <BuildingIcon className="h-3.5 w-3.5" />
-            Cuentas bancarias y WhatsApp
-          </Button>
+          <>
+            <Button
+              role="tab"
+              aria-selected={activeTab === "settings"}
+              variant={activeTab === "settings" ? "primary" : "outline"}
+              size="sm"
+              onClick={() => setActiveTab("settings")}
+            >
+              <BuildingIcon className="h-3.5 w-3.5" />
+              Cuentas bancarias y WhatsApp
+            </Button>
+            <Button
+              role="tab"
+              aria-selected={activeTab === "shipping"}
+              variant={activeTab === "shipping" ? "primary" : "outline"}
+              size="sm"
+              onClick={() => setActiveTab("shipping")}
+            >
+              <PackageIcon className="h-3.5 w-3.5" />
+              Dirección de despacho
+            </Button>
+          </>
         ) : null}
       </div>
 
@@ -660,6 +674,11 @@ export function PaymentsWorkspace() {
             />
           ) : null}
         </div>
+      ) : activeTab === "shipping" ? (
+        <TenantShippingAddressPanel
+          tenantId={isSuperAdmin ? effectiveTenantId : undefined}
+          canEdit={canEditSettings}
+        />
       ) : (
         <Card padding="md" className="space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-4">
