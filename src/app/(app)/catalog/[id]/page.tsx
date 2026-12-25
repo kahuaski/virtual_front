@@ -4,7 +4,7 @@ import { ProductDetailWorkspace } from "@/components/organisms/catalog/product-d
 import type { ProductDetailTab } from "@/hooks/catalog/use-product-detail-workspace";
 
 function parseInitialTab(tab?: string): ProductDetailTab {
-  if (tab === "variants" || tab === "offers") {
+  if (tab === "variants" || tab === "units" || tab === "offers") {
     return tab;
   }
   return "details";

@@ -27,6 +27,11 @@ describe("dashboard-navigation", () => {
       () => true,
       "TENANT_ADMIN",
     );
+    const withAllSuperAdmin = getAuthorizedNavItems(
+      dashboardNavItems,
+      () => true,
+      "SUPER_ADMIN",
+    );
 
     expect(withoutPermissions.map((item) => item.href)).toEqual(["/dashboard"]);
     expect(withCatalog.map((item) => item.href)).toEqual([
@@ -46,6 +51,7 @@ describe("dashboard-navigation", () => {
       "/inventory",
       "/orders",
       "/payments",
+      "/sale-notes",
       "/analytics",
       "/reports",
       "/users",
@@ -59,8 +65,25 @@ describe("dashboard-navigation", () => {
       "/inventory",
       "/orders",
       "/payments",
+      "/sale-notes",
       "/analytics",
       "/reports",
+      "/users",
+      "/roles",
+    ]);
+    expect(withAllSuperAdmin.map((item) => item.href)).toEqual([
+      "/dashboard",
+      "/catalog",
+      "/categories",
+      "/integrations",
+      "/banners",
+      "/inventory",
+      "/orders",
+      "/payments",
+      "/sale-notes",
+      "/analytics",
+      "/reports",
+      "/tenants",
       "/users",
       "/roles",
     ]);

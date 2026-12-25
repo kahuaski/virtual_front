@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import { Card } from "@/components/atoms/card";
@@ -23,6 +24,7 @@ import { Input } from "@/components/atoms/input";
 import { Label } from "@/components/atoms/label";
 import { Select } from "@/components/atoms/select";
 import { Textarea } from "@/components/atoms/textarea";
+import { ConfirmDialog } from "@/components/molecules/confirm-dialog";
 import { KpiCard } from "@/components/molecules/kpi-card";
 import { StateCard } from "@/components/molecules/state-card";
 import { JetbyConfigPanel } from "@/components/organisms/integrations/jetby-config-panel";
@@ -35,6 +37,7 @@ import type {
   BulkProductRowAction,
   BulkUpsertProductsReport,
   CatalogSyncAuthType,
+  TenantApiKey,
 } from "@/types/api";
 
 const rowActionLabels: Record<BulkProductRowAction, string> = {
@@ -218,6 +221,9 @@ export function IntegrationsWorkspace() {
   const activeKeysCount = apiKeys.filter(
     (item) => item.isActive && !item.revokedAt,
   ).length;
+  const [confirmRevokeKey, setConfirmRevokeKey] = useState<TenantApiKey | null>(
+    null,
+  );
 
   return (
     <section className="min-w-0 space-y-5 sm:space-y-6">
@@ -1250,7 +1256,7 @@ export function IntegrationsWorkspace() {
                                 variant="outline"
                                 size="sm"
                                 disabled={revokingKeyId === key.id}
-                                onClick={() => handleRevokeApiKey(key)}
+                                onClick={() => setConfirmRevokeKey(key)}
                                 className="border-danger/50 text-danger hover:border-danger hover:bg-danger/10"
                               >
                                 {revokingKeyId === key.id
@@ -1438,6 +1444,30 @@ export function IntegrationsWorkspace() {
           </Card>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmRevokeKey)}
+        title="¿Revocar esta API Key?"
+        description={
+          confirmRevokeKey
+            ? `La clave "${confirmRevokeKey.name}" (${confirmRevokeKey.keyPrefix}…) dejará de funcionar inmediatamente en todos los sistemas ERP/n8n conectados.`
+            : ""
+        }
+        confirmLabel="Sí, revocar clave"
+        tone="danger"
+        busy={
+          Boolean(confirmRevokeKey) && revokingKeyId === confirmRevokeKey?.id
+        }
+        onCancel={() => setConfirmRevokeKey(null)}
+        onConfirm={async () => {
+          if (!confirmRevokeKey) {
+            return;
+          }
+          const target = confirmRevokeKey;
+          setConfirmRevokeKey(null);
+          await handleRevokeApiKey(target);
+        }}
+      />
     </section>
   );
 }
