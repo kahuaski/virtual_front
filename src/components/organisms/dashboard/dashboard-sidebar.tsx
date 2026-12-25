@@ -42,6 +42,7 @@ const navIcons: Record<DashboardNavIcon, React.ReactNode> = {
   "sale-notes": <FileTextIcon className="h-4 w-4" />,
   analytics: <TrendingUpIcon className="h-4 w-4" />,
   reports: <BarChartIcon className="h-4 w-4" />,
+  audit: <ShieldIcon className="h-4 w-4" />,
   tenants: <BuildingIcon className="h-4 w-4" />,
   users: <UsersIcon className="h-4 w-4" />,
   roles: <KeyIcon className="h-4 w-4" />,

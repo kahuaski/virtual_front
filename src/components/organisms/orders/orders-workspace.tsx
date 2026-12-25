@@ -56,6 +56,11 @@ export function OrdersWorkspace() {
     setSelectedTenantId,
     statusFilter,
     setStatusFilter,
+    fromDate,
+    setFromDate,
+    toDate,
+    setToDate,
+    clearDateRange,
     search,
     setSearch,
     items,
@@ -181,8 +186,8 @@ export function OrdersWorkspace() {
       </div>
 
       <Card padding="none" className="p-3.5 sm:p-4">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative min-w-0 flex-1 sm:max-w-md">
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative min-w-0 flex-1 lg:max-w-md">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" />
             <Input
               type="search"
@@ -196,22 +201,49 @@ export function OrdersWorkspace() {
             />
           </div>
 
-          <Select
-            tone="default"
-            controlSize="sm"
-            aria-label="Filtrar por estado de orden"
-            value={statusFilter}
-            onChange={(event) =>
-              setStatusFilter(event.target.value as "ALL" | OrderStatus)
-            }
-            className="w-full sm:w-48"
-          >
-            <option value="ALL">Todos los estados</option>
-            <option value="PENDING">Pendientes</option>
-            <option value="PAID">Pagadas</option>
-            <option value="COMPLETED">Completadas</option>
-            <option value="CANCELLED">Canceladas</option>
-          </Select>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              type="date"
+              aria-label="Órdenes desde fecha"
+              value={fromDate}
+              onChange={(event) => setFromDate(event.target.value)}
+              className="h-8 w-36 text-xs"
+            />
+            <Input
+              type="date"
+              aria-label="Órdenes hasta fecha"
+              value={toDate}
+              onChange={(event) => setToDate(event.target.value)}
+              className="h-8 w-36 text-xs"
+            />
+            {fromDate || toDate ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={clearDateRange}
+              >
+                Limpiar fechas
+              </Button>
+            ) : null}
+
+            <Select
+              tone="default"
+              controlSize="sm"
+              aria-label="Filtrar por estado de orden"
+              value={statusFilter}
+              onChange={(event) =>
+                setStatusFilter(event.target.value as "ALL" | OrderStatus)
+              }
+              className="w-full sm:w-44"
+            >
+              <option value="ALL">Todos los estados</option>
+              <option value="PENDING">Pendientes</option>
+              <option value="PAID">Pagadas</option>
+              <option value="COMPLETED">Completadas</option>
+              <option value="CANCELLED">Canceladas</option>
+            </Select>
+          </div>
         </div>
       </Card>
 

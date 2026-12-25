@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import {
@@ -12,6 +13,7 @@ import {
   notificationTypeLabels,
   useNotifications,
 } from "@/hooks/notifications/use-notifications";
+import { resolveNotificationHref } from "@/lib/notifications/notification-route";
 import { cn } from "@/lib/ui/cn";
 import type { BadgeVariant } from "@/lib/ui/variants";
 import type { NotificationType } from "@/types/api";
@@ -197,16 +199,14 @@ export function NotificationsBell() {
               ) : (
                 items.map((item) => {
                   const isUnread = !item.readAt;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleMarkRead(item)}
-                      className={cn(
-                        "flex w-full flex-col gap-1.5 px-4 py-3 text-left transition-colors duration-150 hover:bg-primary-soft/25",
-                        isUnread && "bg-primary-soft/15",
-                      )}
-                    >
+                  const targetHref = resolveNotificationHref(item);
+                  const rowClassName = cn(
+                    "flex w-full flex-col gap-1.5 px-4 py-3 text-left transition-colors duration-150 hover:bg-primary-soft/25",
+                    isUnread && "bg-primary-soft/15",
+                  );
+
+                  const content = (
+                    <>
                       <div className="flex items-center justify-between gap-2">
                         <Badge
                           variant={typeBadgeVariant[item.type] ?? "neutral"}
@@ -232,6 +232,33 @@ export function NotificationsBell() {
                       <p className="text-xs leading-5 text-muted">
                         {item.body}
                       </p>
+                    </>
+                  );
+
+                  if (targetHref) {
+                    return (
+                      <Link
+                        key={item.id}
+                        href={targetHref}
+                        onClick={() => {
+                          void handleMarkRead(item);
+                          close();
+                        }}
+                        className={rowClassName}
+                      >
+                        {content}
+                      </Link>
+                    );
+                  }
+
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleMarkRead(item)}
+                      className={rowClassName}
+                    >
+                      {content}
                     </button>
                   );
                 })

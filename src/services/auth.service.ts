@@ -14,6 +14,7 @@ export const authService = {
     return http.post<AuthTokenResponse>("/auth/refresh", {
       skipAuth: true,
       skipRefresh: true,
+      silent: true,
     });
   },
 
@@ -21,6 +22,7 @@ export const authService = {
     return http.post<void>("/auth/revoke", {
       skipAuth: true,
       skipRefresh: true,
+      silent: true,
     });
   },
 

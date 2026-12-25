@@ -992,6 +992,88 @@ export interface ListSaleNotesParams {
   to?: string;
 }
 
+export interface AuditSummaryParams {
+  tenantId?: string;
+  days?: number;
+}
+
+export type AuditChannel =
+  | "ADMIN_WEB"
+  | "STOREFRONT_WEB"
+  | "MOBILE_APP"
+  | "API_CLIENT"
+  | "UNKNOWN";
+
+export type AuditAction =
+  | "LOGIN_SUCCESS"
+  | "LOGIN_FAILED"
+  | "LOGOUT"
+  | "TOKEN_REFRESH"
+  | "RESOURCE_CREATED"
+  | "RESOURCE_UPDATED"
+  | "RESOURCE_DELETED"
+  | "PAYMENT_ACTION"
+  | "SHIPPING_ACTION"
+  | "OTHER";
+
+export interface AuditLog {
+  id: string;
+  tenantId: string | null;
+  userId: string | null;
+  email: string | null;
+  userRole: string | null;
+  action: AuditAction;
+  channel: AuditChannel;
+  success: boolean;
+  failureReason: string | null;
+  httpMethod: string | null;
+  path: string | null;
+  statusCode: number | null;
+  resource: string | null;
+  resourceId: string | null;
+  ipAddress: string | null;
+  country: string | null;
+  region: string | null;
+  city: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  locationSource: string | null;
+  userAgent: string | null;
+  deviceType: string | null;
+  browser: string | null;
+  os: string | null;
+  origin: string | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+export interface ListAuditLogsParams {
+  tenantId?: string;
+  userId?: string;
+  action?: AuditAction;
+  channel?: AuditChannel;
+  success?: boolean;
+  search?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface AuditSummary {
+  days: number;
+  totalEvents: number;
+  loginSuccessCount: number;
+  loginFailedCount: number;
+  byChannel: Array<{ channel: string; count: number }>;
+  byAction: Array<{ action: string; count: number }>;
+  topLocations: Array<{
+    country: string | null;
+    city: string | null;
+    count: number;
+  }>;
+}
+
 export interface ResendSaleNoteEmailInput {
   tenantId?: string;
   email?: string;
