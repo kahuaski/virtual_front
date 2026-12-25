@@ -7,8 +7,10 @@ import { Button } from "@/components/atoms/button";
 import {
   ArrowUpDownIcon,
   BarChartIcon,
+  BuildingIcon,
   ClipboardListIcon,
   CreditCardIcon,
+  FileTextIcon,
   ImageIcon,
   KeyIcon,
   LayoutGridIcon,
@@ -41,8 +43,10 @@ const navIcons: Record<DashboardNavIcon, React.ReactNode> = {
   inventory: <ArrowUpDownIcon className="h-4 w-4" />,
   orders: <ClipboardListIcon className="h-4 w-4" />,
   payments: <CreditCardIcon className="h-4 w-4" />,
+  "sale-notes": <FileTextIcon className="h-4 w-4" />,
   analytics: <TrendingUpIcon className="h-4 w-4" />,
   reports: <BarChartIcon className="h-4 w-4" />,
+  tenants: <BuildingIcon className="h-4 w-4" />,
   users: <UsersIcon className="h-4 w-4" />,
   roles: <KeyIcon className="h-4 w-4" />,
 };

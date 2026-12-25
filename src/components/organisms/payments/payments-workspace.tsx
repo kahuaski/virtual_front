@@ -25,6 +25,7 @@ import { Input } from "@/components/atoms/input";
 import { Label } from "@/components/atoms/label";
 import { Select } from "@/components/atoms/select";
 import { Textarea } from "@/components/atoms/textarea";
+import { ConfirmDialog } from "@/components/molecules/confirm-dialog";
 import { KpiCard } from "@/components/molecules/kpi-card";
 import { Pagination } from "@/components/molecules/pagination";
 import { StateCard } from "@/components/molecules/state-card";
@@ -135,6 +136,7 @@ export function PaymentsWorkspace() {
 
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null);
+  const [confirmRejectOpen, setConfirmRejectOpen] = useState(false);
 
   useEffect(() => {
     if (!lightboxUrl) {
@@ -745,7 +747,7 @@ export function PaymentsWorkspace() {
                             size="sm"
                             fullWidth
                             disabled={submittingReview}
-                            onClick={handleRejectEvidence}
+                            onClick={() => setConfirmRejectOpen(true)}
                             className="border-danger/50 text-danger hover:border-danger hover:bg-danger/10 hover:text-danger"
                           >
                             <BanIcon className="h-3.5 w-3.5" />
@@ -1291,6 +1293,24 @@ export function PaymentsWorkspace() {
           )}
         </Card>
       )}
+      <ConfirmDialog
+        open={confirmRejectOpen && Boolean(selectedEvidence)}
+        title="¿Rechazar comprobante de transferencia?"
+        description={
+          selectedEvidence
+            ? `Se rechazará la evidencia Ref. ${selectedEvidence.reference} (${selectedEvidence.currency} ${formatEvidenceAmount(selectedEvidence)}) y se notificará al cliente.`
+            : ""
+        }
+        confirmLabel="Sí, rechazar comprobante"
+        tone="danger"
+        busy={submittingReview}
+        onCancel={() => setConfirmRejectOpen(false)}
+        onConfirm={async () => {
+          setConfirmRejectOpen(false);
+          await handleRejectEvidence();
+        }}
+      />
+
       {lightboxUrl ? (
         <div
           role="dialog"

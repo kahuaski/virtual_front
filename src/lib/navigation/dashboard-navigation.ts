@@ -10,8 +10,10 @@ export type DashboardNavIcon =
   | "inventory"
   | "orders"
   | "payments"
+  | "sale-notes"
   | "analytics"
   | "reports"
+  | "tenants"
   | "users"
   | "roles";
 
@@ -86,6 +88,13 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredPermission: "sales:read",
   },
   {
+    href: "/sale-notes",
+    label: "Notas de Venta",
+    section: "operations",
+    icon: "sale-notes",
+    requiredPermission: "billing:read",
+  },
+  {
     href: "/analytics",
     label: "Analítica",
     section: "administration",
@@ -98,6 +107,13 @@ export const dashboardNavItems: DashboardNavItem[] = [
     section: "administration",
     icon: "reports",
     requiredPermission: "reports:read",
+  },
+  {
+    href: "/tenants",
+    label: "Empresas",
+    section: "administration",
+    icon: "tenants",
+    allowedRoles: ["SUPER_ADMIN"],
   },
   {
     href: "/users",

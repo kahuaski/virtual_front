@@ -199,6 +199,14 @@ export interface CreateTenantInput {
   isActive?: boolean;
 }
 
+export interface UpdateTenantInput {
+  name?: string;
+  slug?: string;
+  whatsappNumber?: string;
+  bankDetails?: Record<string, unknown>;
+  isActive?: boolean;
+}
+
 export interface ListTenantsParams {
   page?: number;
   limit?: number;

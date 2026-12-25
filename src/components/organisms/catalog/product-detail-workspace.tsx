@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Badge } from "@/components/atoms/badge";
 import { Button, ButtonLink } from "@/components/atoms/button";
 import { Card } from "@/components/atoms/card";
@@ -19,13 +20,15 @@ import { Input } from "@/components/atoms/input";
 import { Label } from "@/components/atoms/label";
 import { Select } from "@/components/atoms/select";
 import { Textarea } from "@/components/atoms/textarea";
+import { ConfirmDialog } from "@/components/molecules/confirm-dialog";
 import { StateCard } from "@/components/molecules/state-card";
 import { ProductOffersPanel } from "@/components/organisms/catalog/product-offers-panel";
+import { ProductUnitsPanel } from "@/components/organisms/catalog/product-units-panel";
 import {
   useProductDetailWorkspace,
   type ProductDetailTab,
 } from "@/hooks/catalog/use-product-detail-workspace";
-import type { ProductVariantOptionType } from "@/types/api";
+import type { ProductVariant, ProductVariantOptionType } from "@/types/api";
 
 const axisTypeLabels: Record<ProductVariantOptionType, string> = {
   text: "Texto",
@@ -139,6 +142,9 @@ export function ProductDetailWorkspace({
     handleDeleteVariant,
   } = useProductDetailWorkspace(productId, initialTab);
 
+  const [confirmDeleteVariant, setConfirmDeleteVariant] =
+    useState<ProductVariant | null>(null);
+
   if (loading) {
     return (
       <section className="space-y-4">
@@ -231,16 +237,33 @@ export function ProductDetailWorkspace({
           <PackageIcon className="h-3.5 w-3.5" />
           Ficha y especificaciones
         </Button>
-        <Button
-          role="tab"
-          aria-selected={activeTab === "variants"}
-          variant={activeTab === "variants" ? "primary" : "outline"}
-          size="sm"
-          onClick={() => setActiveTab("variants")}
-        >
-          <LayersIcon className="h-3.5 w-3.5" />
-          Variantes ({variants.length})
-        </Button>
+        {product.kind === "UNIQUE" ? (
+          <Button
+            role="tab"
+            aria-selected={activeTab === "units" || activeTab === "variants"}
+            variant={
+              activeTab === "units" || activeTab === "variants"
+                ? "primary"
+                : "outline"
+            }
+            size="sm"
+            onClick={() => setActiveTab("units")}
+          >
+            <LayersIcon className="h-3.5 w-3.5" />
+            Unidades físicas
+          </Button>
+        ) : (
+          <Button
+            role="tab"
+            aria-selected={activeTab === "variants"}
+            variant={activeTab === "variants" ? "primary" : "outline"}
+            size="sm"
+            onClick={() => setActiveTab("variants")}
+          >
+            <LayersIcon className="h-3.5 w-3.5" />
+            Variantes ({variants.length})
+          </Button>
+        )}
         <Button
           role="tab"
           aria-selected={activeTab === "offers"}
@@ -696,16 +719,12 @@ export function ProductDetailWorkspace({
           canWriteCatalog={canWriteCatalog}
           onPricingChanged={refreshProductPricing}
         />
-      ) : product.kind !== "STOCK" ? (
-        <StateCard
-          tone="accent"
-          title="Producto modelo UNIQUE"
-          message="Las piezas únicas / seriadas se gestionan por unidad física desde Inventario y Stock, no como variantes de stock."
-        >
-          <ButtonLink href="/inventory" variant="primary" size="sm">
-            Ir a Inventario y Stock
-          </ButtonLink>
-        </StateCard>
+      ) : activeTab === "units" || product.kind !== "STOCK" ? (
+        <ProductUnitsPanel
+          productId={product.id}
+          tenantId={effectiveTenantId}
+          canWrite={canWriteCatalog}
+        />
       ) : (
         <div className="space-y-5">
           <Card padding="md" className="space-y-4">
@@ -1323,7 +1342,7 @@ export function ProductDetailWorkspace({
                                 size="icon"
                                 aria-label={`Eliminar variante ${variant.sku}`}
                                 disabled={deletingVariantId === variant.id}
-                                onClick={() => handleDeleteVariant(variant)}
+                                onClick={() => setConfirmDeleteVariant(variant)}
                                 className="text-danger hover:bg-danger/10 hover:text-danger"
                               >
                                 <TrashIcon className="h-4 w-4" />
@@ -1340,6 +1359,31 @@ export function ProductDetailWorkspace({
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteVariant)}
+        title="¿Eliminar esta variante?"
+        description={
+          confirmDeleteVariant
+            ? `Se eliminará la variante ${confirmDeleteVariant.sku} (${confirmDeleteVariant.title}). Esta acción no se puede deshacer.`
+            : ""
+        }
+        confirmLabel="Sí, eliminar variante"
+        tone="danger"
+        busy={
+          Boolean(confirmDeleteVariant) &&
+          deletingVariantId === confirmDeleteVariant?.id
+        }
+        onCancel={() => setConfirmDeleteVariant(null)}
+        onConfirm={async () => {
+          if (!confirmDeleteVariant) {
+            return;
+          }
+          const target = confirmDeleteVariant;
+          setConfirmDeleteVariant(null);
+          await handleDeleteVariant(target);
+        }}
+      />
     </section>
   );
 }

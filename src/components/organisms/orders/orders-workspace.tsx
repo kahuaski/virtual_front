@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import { Card } from "@/components/atoms/card";
@@ -16,6 +17,7 @@ import {
 } from "@/components/atoms/icons";
 import { Input } from "@/components/atoms/input";
 import { Select } from "@/components/atoms/select";
+import { ConfirmDialog } from "@/components/molecules/confirm-dialog";
 import { KpiCard } from "@/components/molecules/kpi-card";
 import { Pagination } from "@/components/molecules/pagination";
 import { StateCard } from "@/components/molecules/state-card";
@@ -27,7 +29,7 @@ import {
 } from "@/hooks/orders/use-orders-workspace";
 import { cn } from "@/lib/ui/cn";
 import { iconBoxStyles, type BadgeVariant } from "@/lib/ui/variants";
-import type { OrderShipmentDeliveryType, OrderStatus } from "@/types/api";
+import type { Order, OrderShipmentDeliveryType, OrderStatus } from "@/types/api";
 
 const orderStatusVariants: Record<OrderStatus, BadgeVariant> = {
   PENDING: "accent",
@@ -102,6 +104,9 @@ export function OrdersWorkspace() {
     ? trackingByOrder[selectedOrder.id]
     : undefined;
   const selectedShippingAmount = Number(selectedOrder?.shippingAmount ?? "0");
+  const [confirmCancelOrder, setConfirmCancelOrder] = useState<Order | null>(
+    null,
+  );
 
   return (
     <section className="min-w-0 space-y-4">
@@ -745,9 +750,16 @@ export function OrdersWorkspace() {
                             size="sm"
                             fullWidth
                             disabled={transitioningId === selectedOrder.id}
-                            onClick={() =>
-                              handleTransitionStatus(selectedOrder, nextStatus)
-                            }
+                            onClick={() => {
+                              if (nextStatus === "CANCELLED") {
+                                setConfirmCancelOrder(selectedOrder);
+                                return;
+                              }
+                              void handleTransitionStatus(
+                                selectedOrder,
+                                nextStatus,
+                              );
+                            }}
                           >
                             {transitioningId === selectedOrder.id
                               ? "Actualizando…"
@@ -880,6 +892,31 @@ export function OrdersWorkspace() {
           </div>
         ) : null}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmCancelOrder)}
+        title="¿Cancelar esta orden?"
+        description={
+          confirmCancelOrder
+            ? `La orden ${confirmCancelOrder.number} pasará a estado Cancelada de forma definitiva y liberará el stock reservado. Esta acción no se puede deshacer.`
+            : ""
+        }
+        confirmLabel="Sí, cancelar orden"
+        tone="danger"
+        busy={
+          Boolean(confirmCancelOrder) &&
+          transitioningId === confirmCancelOrder?.id
+        }
+        onCancel={() => setConfirmCancelOrder(null)}
+        onConfirm={async () => {
+          if (!confirmCancelOrder) {
+            return;
+          }
+          const target = confirmCancelOrder;
+          setConfirmCancelOrder(null);
+          await handleTransitionStatus(target, "CANCELLED");
+        }}
+      />
     </section>
   );
 }

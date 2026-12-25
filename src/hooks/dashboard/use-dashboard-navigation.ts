@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/auth/use-auth";
+import { BRAND } from "@/lib/branding";
 import {
   dashboardNavItems,
   getAuthorizedNavItems,
@@ -64,7 +65,7 @@ export function useDashboardNavigation() {
     }
   }, [signOut]);
 
-  const userInitial = (user?.email ?? "Llmatiba").charAt(0).toUpperCase();
+  const userInitial = (user?.email ?? BRAND.name).charAt(0).toUpperCase();
 
   return {
     items,
