@@ -82,10 +82,12 @@ describe("services", () => {
       expect(http.post).toHaveBeenCalledWith("/auth/refresh", {
         skipAuth: true,
         skipRefresh: true,
+        silent: true,
       });
       expect(http.post).toHaveBeenCalledWith("/auth/revoke", {
         skipAuth: true,
         skipRefresh: true,
+        silent: true,
       });
       expect(http.get).toHaveBeenCalledWith("/auth/me");
     });

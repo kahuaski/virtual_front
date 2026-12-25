@@ -125,10 +125,22 @@ export const notificationsService = {
       return;
     }
 
-    const url = new URL(`${getApiBaseUrl()}/notifications/stream`);
+    const rawStreamUrl = `${getApiBaseUrl()}/notifications/stream`;
+    const isAbsolute = /^https?:\/\//i.test(rawStreamUrl);
+    const url = isAbsolute
+      ? new URL(rawStreamUrl)
+      : new URL(
+          rawStreamUrl,
+          typeof window !== "undefined" && window.location?.origin
+            ? window.location.origin
+            : "http://localhost",
+        );
     if (tenantId?.trim()) {
       url.searchParams.set("tenantId", tenantId.trim());
     }
+    const streamRequestUrl = isAbsolute
+      ? url.toString()
+      : `${url.pathname}${url.search}`;
 
     const openWithToken = (accessToken: string) => {
       const headers = new Headers({
@@ -139,7 +151,7 @@ export const notificationsService = {
         headers.set("x-tenant-id", tenantId.trim());
       }
 
-      return fetch(url.toString(), {
+      return fetch(streamRequestUrl, {
         method: "GET",
         headers,
         credentials: "include",

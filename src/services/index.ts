@@ -1,3 +1,4 @@
+import { auditService } from "./audit.service";
 import { authService } from "./auth.service";
 import { bannersService } from "./banners.service";
 import { categoriesService } from "./categories.service";
@@ -19,6 +20,7 @@ import { tenantsService } from "./tenants.service";
 import { usersService } from "./users.service";
 
 export {
+  auditService,
   authService,
   bannersService,
   categoriesService,
@@ -41,6 +43,7 @@ export {
 };
 
 export const services = {
+  audit: auditService,
   auth: authService,
   banners: bannersService,
   categories: categoriesService,

@@ -54,6 +54,7 @@ describe("dashboard-navigation", () => {
       "/sale-notes",
       "/analytics",
       "/reports",
+      "/audit",
       "/users",
     ]);
     expect(withAllAdmin.map((item) => item.href)).toEqual([
@@ -68,6 +69,7 @@ describe("dashboard-navigation", () => {
       "/sale-notes",
       "/analytics",
       "/reports",
+      "/audit",
       "/users",
       "/roles",
     ]);
@@ -83,6 +85,7 @@ describe("dashboard-navigation", () => {
       "/sale-notes",
       "/analytics",
       "/reports",
+      "/audit",
       "/tenants",
       "/users",
       "/roles",

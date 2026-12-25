@@ -22,6 +22,7 @@ import { Select } from "@/components/atoms/select";
 import { Textarea } from "@/components/atoms/textarea";
 import { ConfirmDialog } from "@/components/molecules/confirm-dialog";
 import { StateCard } from "@/components/molecules/state-card";
+import { ProductMediaInventoryBar } from "@/components/organisms/catalog/product-media-inventory-bar";
 import { ProductOffersPanel } from "@/components/organisms/catalog/product-offers-panel";
 import { ProductUnitsPanel } from "@/components/organisms/catalog/product-units-panel";
 import {
@@ -280,7 +281,15 @@ export function ProductDetailWorkspace({
       </div>
 
       {activeTab === "details" ? (
-        <form onSubmit={handleSaveProduct} className="space-y-5">
+        <div className="space-y-5">
+          <ProductMediaInventoryBar
+            key={`${product.id}:${product.inventory?.unitPriceAmount ?? ""}:${product.inventory?.currency ?? ""}:${product.inventory?.stock ?? ""}:${product.inventory?.minStock ?? ""}`}
+            product={product}
+            effectiveTenantId={effectiveTenantId}
+            canWriteCatalog={canWriteCatalog}
+            onInventorySaved={refresh}
+          />
+          <form onSubmit={handleSaveProduct} className="space-y-5">
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <Card padding="md" className="space-y-4 lg:col-span-7">
               <h2 className="font-display text-xl text-foreground">
@@ -712,6 +721,7 @@ export function ProductDetailWorkspace({
             </div>
           ) : null}
         </form>
+        </div>
       ) : activeTab === "offers" ? (
         <ProductOffersPanel
           product={product}

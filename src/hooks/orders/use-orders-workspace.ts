@@ -86,6 +86,8 @@ export function useOrdersWorkspace() {
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [selectedTenantId, setSelectedTenantId] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | OrderStatus>("ALL");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
@@ -170,6 +172,13 @@ export function useOrdersWorkspace() {
   useEffect(() => {
     const controller = new AbortController();
 
+    const fromIso = fromDate.trim()
+      ? new Date(`${fromDate.trim()}T00:00:00.000Z`).toISOString()
+      : undefined;
+    const toIso = toDate.trim()
+      ? new Date(`${toDate.trim()}T23:59:59.999Z`).toISOString()
+      : undefined;
+
     ordersService
       .list(
         {
@@ -177,6 +186,8 @@ export function useOrdersWorkspace() {
           limit: PAGE_LIMIT,
           status: statusFilter === "ALL" ? undefined : statusFilter,
           tenantId: effectiveTenantId,
+          from: fromIso,
+          to: toIso,
         },
         controller.signal,
       )
@@ -203,7 +214,15 @@ export function useOrdersWorkspace() {
     return () => {
       controller.abort();
     };
-  }, [effectiveTenantId, ordersSyncVersion, page, reloadKey, statusFilter]);
+  }, [
+    effectiveTenantId,
+    fromDate,
+    ordersSyncVersion,
+    page,
+    reloadKey,
+    statusFilter,
+    toDate,
+  ]);
 
   const shipmentRequestKey =
     selectedOrderId && canReadShipping
@@ -557,6 +576,21 @@ export function useOrdersWorkspace() {
     statusFilter,
     setStatusFilter: (next: "ALL" | OrderStatus) => {
       setStatusFilter(next);
+      setPage(1);
+    },
+    fromDate,
+    setFromDate: (next: string) => {
+      setFromDate(next);
+      setPage(1);
+    },
+    toDate,
+    setToDate: (next: string) => {
+      setToDate(next);
+      setPage(1);
+    },
+    clearDateRange: () => {
+      setFromDate("");
+      setToDate("");
       setPage(1);
     },
     search,

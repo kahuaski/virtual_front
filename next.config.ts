@@ -2,6 +2,14 @@ import type { NextConfig } from "next";
 
 const isProd = process.env.NODE_ENV === "production";
 
+const apiUpstream = (
+  process.env.API_PROXY_TARGET?.trim() ||
+  process.env.NEXT_PUBLIC_API_BASE_URL?.trim() ||
+  (isProd
+    ? "https://smoggy-zitella-tranqui-45397858.apps.mistral.run/api/v0"
+    : "http://localhost:3000/api/v0")
+).replace(/\/+$/, "");
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   isProd
@@ -47,6 +55,14 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async rewrites() {
+    return [
+      {
+        source: "/api/v0/:path*",
+        destination: `${apiUpstream}/:path*`,
+      },
+    ];
   },
   async headers() {
     return [

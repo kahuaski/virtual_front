@@ -13,6 +13,7 @@ export type DashboardNavIcon =
   | "sale-notes"
   | "analytics"
   | "reports"
+  | "audit"
   | "tenants"
   | "users"
   | "roles";
@@ -106,6 +107,13 @@ export const dashboardNavItems: DashboardNavItem[] = [
     label: "Reportes",
     section: "administration",
     icon: "reports",
+    requiredPermission: "reports:read",
+  },
+  {
+    href: "/audit",
+    label: "Auditoría",
+    section: "administration",
+    icon: "audit",
     requiredPermission: "reports:read",
   },
   {
