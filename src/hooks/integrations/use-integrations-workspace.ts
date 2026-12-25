@@ -29,7 +29,8 @@ import type {
   TenantApiKeyScope,
 } from "@/types/api";
 
-export type IntegrationsTab = "bulk" | "sources" | "api-keys" | "feeds";
+export type IntegrationsTab =
+  "bulk" | "sources" | "api-keys" | "feeds" | "jetby";
 export type BulkInputMode = "csv" | "json";
 
 const BULK_CHUNK_SIZE = 200;

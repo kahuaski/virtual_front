@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/auth/use-auth";
 import { ApiError } from "@/lib/http/api-error";
-import { reportUnexpectedError, showGlobalSuccess } from "@/lib/ui/alerts";
+import {
+  reportUnexpectedError,
+  showGlobalSuccess,
+  showGlobalValidationAlert,
+} from "@/lib/ui/alerts";
 import { ordersService } from "@/services/orders.service";
 import { saleNotesService } from "@/services/sale-notes.service";
 import { shippingService } from "@/services/shipping.service";
@@ -380,6 +384,15 @@ export function useOrdersWorkspace() {
 
   const handleCreateShipment = useCallback(
     async (order: Order) => {
+      if (isSuperAdmin && !effectiveTenantId) {
+        showGlobalValidationAlert(
+          [
+            "Selecciona una empresa específica en el filtro superior antes de generar una guía Jetby.",
+          ],
+          "Empresa requerida",
+        );
+        return;
+      }
       setCreatingShipmentId(order.id);
       try {
         const shipment = await shippingService.createOrderShipment(order.id, {
@@ -398,7 +411,7 @@ export function useOrdersWorkspace() {
         setCreatingShipmentId(null);
       }
     },
-    [deliveryType, effectiveTenantId],
+    [deliveryType, effectiveTenantId, isSuperAdmin],
   );
 
   const handleSyncShipment = useCallback(

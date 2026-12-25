@@ -10,6 +10,7 @@ import {
   FileTextIcon,
   KeyIcon,
   LayersIcon,
+  PackageIcon,
   PlusIcon,
   RefreshIcon,
   ShieldIcon,
@@ -24,6 +25,7 @@ import { Select } from "@/components/atoms/select";
 import { Textarea } from "@/components/atoms/textarea";
 import { KpiCard } from "@/components/molecules/kpi-card";
 import { StateCard } from "@/components/molecules/state-card";
+import { JetbyConfigPanel } from "@/components/organisms/integrations/jetby-config-panel";
 import {
   syncAuthTypeLabels,
   useIntegrationsWorkspace,
@@ -333,6 +335,17 @@ export function IntegrationsWorkspace() {
         >
           <LayersIcon className="h-3.5 w-3.5" />
           Feeds Meta / WhatsApp
+        </Button>
+
+        <Button
+          role="tab"
+          aria-selected={activeTab === "jetby"}
+          variant={activeTab === "jetby" ? "primary" : "outline"}
+          size="sm"
+          onClick={() => setActiveTab("jetby")}
+        >
+          <PackageIcon className="h-3.5 w-3.5" />
+          Envíos Jetby
         </Button>
       </div>
 
@@ -1291,6 +1304,13 @@ export function IntegrationsWorkspace() {
             </div>
           </Card>
         </div>
+      ) : activeTab === "jetby" ? (
+        <JetbyConfigPanel
+          tenantId={isSuperAdmin ? effectiveTenantId : undefined}
+          displayTenantId={effectiveTenantId}
+          canWrite={canWriteCatalog}
+          onCopyTenantId={copyToClipboard}
+        />
       ) : (
         <div className="space-y-5">
           <Card padding="md" className="space-y-4">

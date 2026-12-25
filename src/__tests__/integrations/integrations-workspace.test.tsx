@@ -5,6 +5,7 @@ import { IntegrationsWorkspace } from "@/components/organisms/integrations/integ
 import { useAuth } from "@/hooks/auth/use-auth";
 import { integrationsService } from "@/services/integrations.service";
 import { productsService } from "@/services/products.service";
+import { shippingService } from "@/services/shipping.service";
 
 vi.mock("@/hooks/auth/use-auth", () => ({
   useAuth: vi.fn(),
@@ -35,6 +36,14 @@ vi.mock("@/services/tenants.service", () => ({
   },
 }));
 
+vi.mock("@/services/shipping.service", () => ({
+  shippingService: {
+    getJetbyConfig: vi.fn(),
+    saveJetbyConfig: vi.fn(),
+    testJetbyConnection: vi.fn(),
+  },
+}));
+
 describe("IntegrationsWorkspace", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -61,6 +70,56 @@ describe("IntegrationsWorkspace", () => {
     });
     vi.mocked(integrationsService.listApiKeys).mockResolvedValue({
       items: [],
+    });
+    vi.mocked(shippingService.getJetbyConfig).mockResolvedValue({
+      configured: false,
+      tenantId: "t1",
+      hasApiKey: false,
+      hasWebhookSecret: false,
+      warehouseId: null,
+      originGeoId: null,
+      originName: null,
+      defaultCarriers: [],
+      enableCod: false,
+      defaultWeightGrams: 500,
+      isActive: false,
+      lastPingAt: null,
+      updatedAt: null,
+    });
+    vi.mocked(shippingService.saveJetbyConfig).mockResolvedValue({
+      configured: true,
+      tenantId: "t1",
+      hasApiKey: true,
+      hasWebhookSecret: false,
+      warehouseId: 14,
+      originGeoId: 1701,
+      originName: "Quito Norte",
+      defaultCarriers: ["servientrega"],
+      enableCod: false,
+      defaultWeightGrams: 500,
+      isActive: true,
+      lastPingAt: null,
+      updatedAt: "2026-12-25T11:00:00.000Z",
+    });
+    vi.mocked(shippingService.testJetbyConnection).mockResolvedValue({
+      ping: {
+        ok: true,
+        cliente: "Market Arte",
+        scopes: ["warehouses.read"],
+        requestsHoy: 3,
+        limiteDia: 1000,
+        limiteMinuto: 60,
+      },
+      warehouses: [
+        {
+          id: 14,
+          nombre: "Quito Norte",
+          direccion: "La Ofelia",
+          geoId: 1701,
+          contactoTelefono: "0999999999",
+          estado: 1,
+        },
+      ],
     });
     vi.mocked(productsService.bulkUpsert).mockResolvedValue({
       dryRun: true,
@@ -160,5 +219,44 @@ describe("IntegrationsWorkspace", () => {
       screen.getByLabelText<HTMLInputElement>("URL Feed CSV Meta");
     expect(metaInput.value).toContain("/storefront/feeds/meta.csv");
     expect(metaInput.value).toContain("tenantId=t1");
+  });
+
+  it("permite configurar la API Key de Jetby y probar conexión con bodegas", async () => {
+    const user = userEvent.setup();
+    render(<IntegrationsWorkspace />);
+
+    await user.click(screen.getByRole("tab", { name: /Envíos Jetby/i }));
+
+    expect(
+      await screen.findByText("Configuración de envíos Jetby"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("t1")).toBeInTheDocument();
+
+    await user.type(
+      screen.getByLabelText("API Key de Jetby"),
+      "jb_live_secret_1234",
+    );
+    await user.type(
+      screen.getByLabelText(/Transportadoras por defecto/i),
+      "servientrega",
+    );
+    await user.click(
+      screen.getByRole("button", { name: /Guardar configuración Jetby/i }),
+    );
+
+    await waitFor(() => {
+      expect(shippingService.saveJetbyConfig).toHaveBeenCalledWith(
+        expect.objectContaining({
+          apiKey: "jb_live_secret_1234",
+          defaultCarriers: ["servientrega"],
+          isActive: true,
+        }),
+      );
+    });
+
+    await user.click(
+      screen.getByRole("button", { name: /Probar conexión y bodegas/i }),
+    );
+    expect(await screen.findByText(/#14 · Quito Norte/i)).toBeInTheDocument();
   });
 });
