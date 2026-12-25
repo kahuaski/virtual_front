@@ -106,6 +106,10 @@ export function useOrdersWorkspace() {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [transitioningId, setTransitioningId] = useState<string | null>(null);
   const [issuingNoteId, setIssuingNoteId] = useState<string | null>(null);
+  const [resendingEmailId, setResendingEmailId] = useState<string | null>(null);
+  const [resendEmailDraftByOrder, setResendEmailDraftByOrder] = useState<
+    Record<string, string>
+  >({});
   const [saleNotesByOrder, setSaleNotesByOrder] = useState<
     Record<string, SaleNote>
   >({});
@@ -399,6 +403,7 @@ export function useOrdersWorkspace() {
           tenantId: effectiveTenantId,
           carrierId: order.shippingCarrierCode ?? undefined,
           tipoEntrega: deliveryType,
+          ...(order.shippingIsCod ? { conRecaudo: true } : {}),
         });
         setShipmentsByOrder((prev) => ({ ...prev, [order.id]: shipment }));
         showGlobalSuccess(
@@ -474,6 +479,44 @@ export function useOrdersWorkspace() {
     [effectiveTenantId],
   );
 
+  const setResendEmailDraft = useCallback((orderId: string, email: string) => {
+    setResendEmailDraftByOrder((prev) => ({ ...prev, [orderId]: email }));
+  }, []);
+
+  const handleResendSaleNoteEmail = useCallback(
+    async (order: Order, note: SaleNote) => {
+      const overrideEmail = resendEmailDraftByOrder[order.id]?.trim();
+      const targetEmail = overrideEmail || order.customer.email?.trim() || "";
+
+      if (!targetEmail) {
+        showGlobalValidationAlert(
+          [
+            "Ingresa un correo electrónico destinatario para reenviar la nota de venta.",
+          ],
+          "Correo requerido",
+        );
+        return;
+      }
+
+      setResendingEmailId(order.id);
+      try {
+        const result = await saleNotesService.resendEmail(note.id, {
+          tenantId: effectiveTenantId,
+          email: overrideEmail || undefined,
+        });
+        showGlobalSuccess(
+          `Nota de venta ${result.saleNoteNumber} reenviada a ${result.to}.`,
+          "Correo enviado",
+        );
+      } catch (caught) {
+        reportUnexpectedError(caught);
+      } finally {
+        setResendingEmailId(null);
+      }
+    },
+    [effectiveTenantId, resendEmailDraftByOrder],
+  );
+
   const handleCopySaleNoteLink = useCallback(
     async (orderId: string, pdfUrl: string) => {
       try {
@@ -530,10 +573,14 @@ export function useOrdersWorkspace() {
     clearSelection: () => setSelectedOrderId(null),
     transitioningId,
     issuingNoteId,
+    resendingEmailId,
+    resendEmailDraftByOrder,
+    setResendEmailDraft,
     saleNotesByOrder,
     copiedNoteOrderId,
     handleTransitionStatus,
     handleIssueSaleNote,
+    handleResendSaleNoteEmail,
     handleCopySaleNoteLink,
     // Jetby shipping
     selectedShipment,

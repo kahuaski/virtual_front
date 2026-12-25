@@ -4,6 +4,7 @@ import { ArrowLeftIcon } from "@/components/atoms/icons";
 import { StateCard } from "@/components/molecules/state-card";
 import { SignInForm } from "@/components/organisms/auth/sign-in-form";
 import { AuthCardTemplate } from "@/components/templates/auth-card-template";
+import { BRAND } from "@/lib/branding";
 
 type SearchParams = Promise<{ next?: string | string[] }>;
 
@@ -27,8 +28,8 @@ export default function SignInPage({
     <main className="flex min-h-dvh flex-1 items-center justify-center bg-background px-4 py-6 sm:px-6 sm:py-12 lg:px-8">
       <AuthCardTemplate
         eyebrow="Panel administrativo"
-        title="Ingresa al panel"
-        description="Acceso exclusivo para administración. La sesión se restaura desde la cookie segura de la API."
+        title={`Ingresa a ${BRAND.name}`}
+        description={`Acceso exclusivo para administración de ${BRAND.name}. La sesión se restaura desde la cookie segura de la API.`}
         footer={
           <Link
             href="/"

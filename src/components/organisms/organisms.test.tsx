@@ -165,7 +165,7 @@ describe("organisms y guards (vista conectada a hooks)", () => {
     });
 
     render(<HomeAuthPanel />);
-    expect(screen.getByText("Ingresa al panel")).toBeInTheDocument();
+    expect(screen.getByText("Ingresa a MerkEc")).toBeInTheDocument();
   });
 
   it("DashboardNavbar y DashboardSidebar renderizan ítems desde useDashboardNavigation", () => {

@@ -19,6 +19,7 @@ vi.mock("@/services/orders.service", () => ({
 vi.mock("@/services/sale-notes.service", () => ({
   saleNotesService: {
     issueForOrder: vi.fn(),
+    resendEmail: vi.fn(),
   },
 }));
 vi.mock("@/services/shipping.service", () => ({
@@ -44,6 +45,8 @@ const pendingOrder: Order = {
   shippingAmount: "5.50",
   shippingCarrierCode: "servientrega",
   shippingCarrierName: "Servientrega",
+  shippingInsured: true,
+  shippingIsCod: false,
   total: "95.50",
   customerId: null,
   customer: {
@@ -162,9 +165,16 @@ describe("OrdersWorkspace", () => {
     });
   });
 
-  it("permite generar guía Jetby, consultar rastreo y emitir nota de venta PDF cuando la orden está COMPLETED", async () => {
+  it("permite generar guía Jetby, consultar rastreo, emitir nota de venta PDF y reenviarla por correo cuando la orden está COMPLETED", async () => {
     vi.mocked(ordersService.list).mockResolvedValueOnce({
-      items: [{ ...pendingOrder, status: "COMPLETED" }],
+      items: [
+        {
+          ...pendingOrder,
+          status: "COMPLETED",
+          shippingIsCod: true,
+          shippingInsured: false,
+        },
+      ],
       page: 1,
       limit: 10,
       total: 1,
@@ -197,11 +207,19 @@ describe("OrdersWorkspace", () => {
       issuedAt: "2026-01-10T13:00:00.000Z",
       createdAt: "2026-01-10T13:00:00.000Z",
     });
+    vi.mocked(saleNotesService.resendEmail).mockResolvedValueOnce({
+      sent: true,
+      to: "alterno@example.com",
+      saleNoteNumber: "NV-0001",
+    });
 
     render(<OrdersWorkspace />);
     expect(await screen.findByText("ORD-0001")).toBeInTheDocument();
+    expect(screen.getByText("COD")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Gestionar" }));
+    expect(await screen.findByText("Contra entrega (COD)")).toBeInTheDocument();
+    expect(screen.getByText("Sin seguro")).toBeInTheDocument();
 
     fireEvent.click(
       await screen.findByRole("button", { name: /Generar guía Jetby/i }),
@@ -213,6 +231,7 @@ describe("OrdersWorkspace", () => {
           tenantId: undefined,
           carrierId: "servientrega",
           tipoEntrega: "domicilio",
+          conRecaudo: true,
         },
       );
     });
@@ -240,5 +259,18 @@ describe("OrdersWorkspace", () => {
     expect(
       screen.getByText(/Envío automático por correo \(Resend\) activo/i),
     ).toBeInTheDocument();
+
+    fireEvent.change(
+      screen.getByLabelText(/Reenviar nota por correo/i),
+      { target: { value: "alterno@example.com" } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Reenviar correo/i }));
+
+    await waitFor(() => {
+      expect(saleNotesService.resendEmail).toHaveBeenCalledWith("sn-1", {
+        tenantId: undefined,
+        email: "alterno@example.com",
+      });
+    });
   });
 });

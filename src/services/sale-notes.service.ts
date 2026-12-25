@@ -3,6 +3,8 @@ import type {
   ListSaleNotesParams,
   OrderCustomerInput,
   Paginated,
+  ResendSaleNoteEmailInput,
+  ResendSaleNoteEmailResponse,
   SaleNote,
 } from "@/types/api";
 
@@ -38,6 +40,20 @@ export const saleNotesService = {
       {
         headers: tenantHeader(options?.tenantId),
         body: options?.customer ? { customer: options.customer } : undefined,
+      },
+    );
+  },
+
+  resendEmail(
+    id: string,
+    options?: ResendSaleNoteEmailInput,
+  ): Promise<ResendSaleNoteEmailResponse> {
+    const email = options?.email?.trim();
+    return http.post<ResendSaleNoteEmailResponse>(
+      `/sale-notes/${encodeURIComponent(id)}/resend-email`,
+      {
+        headers: tenantHeader(options?.tenantId),
+        body: email ? { email } : undefined,
       },
     );
   },
