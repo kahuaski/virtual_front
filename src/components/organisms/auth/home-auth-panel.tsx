@@ -5,6 +5,7 @@ import { StateCard } from "@/components/molecules/state-card";
 import { SignInForm } from "@/components/organisms/auth/sign-in-form";
 import { AuthCardTemplate } from "@/components/templates/auth-card-template";
 import { useHomeAuthPanel } from "@/hooks/auth/use-home-auth-panel";
+import { BRAND } from "@/lib/branding";
 
 export function HomeAuthPanel() {
   const {
@@ -51,9 +52,9 @@ export function HomeAuthPanel() {
   return (
     <AuthCardTemplate
       eyebrow="Panel administrativo"
-      title="Ingresa al panel"
+      title={`Ingresa a ${BRAND.name}`}
       titleAs="h1"
-      description="Usa tus credenciales administrativas de Llmatiba para continuar."
+      description={`Usa tus credenciales administrativas de ${BRAND.name} para continuar.`}
     >
       <SignInForm />
     </AuthCardTemplate>

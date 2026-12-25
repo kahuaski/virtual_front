@@ -68,10 +68,14 @@ export function OrdersWorkspace() {
     clearSelection,
     transitioningId,
     issuingNoteId,
+    resendingEmailId,
+    resendEmailDraftByOrder,
+    setResendEmailDraft,
     saleNotesByOrder,
     copiedNoteOrderId,
     handleTransitionStatus,
     handleIssueSaleNote,
+    handleResendSaleNoteEmail,
     handleCopySaleNoteLink,
     selectedShipment,
     loadingShipment,
@@ -266,6 +270,11 @@ export function OrdersWorkspace() {
                                   {orderStatusLabels[order.status]}
                                 </Badge>
                               ) : null}
+                              {order.shippingIsCod ? (
+                                <Badge variant="accent" size="sm">
+                                  COD
+                                </Badge>
+                              ) : null}
                             </div>
                             <p className="mt-0.5 text-[11px] whitespace-nowrap text-muted">
                               {order.items.length} ítem(s) ·{" "}
@@ -376,6 +385,21 @@ export function OrdersWorkspace() {
                       {selectedOrder.shippingCarrierName ? (
                         <Badge variant="neutral" size="sm">
                           {selectedOrder.shippingCarrierName}
+                        </Badge>
+                      ) : null}
+                      {selectedOrder.shippingIsCod ? (
+                        <Badge variant="accent" size="sm">
+                          Contra entrega (COD)
+                        </Badge>
+                      ) : null}
+                      {selectedOrder.shippingInsured === false ? (
+                        <Badge variant="neutral" size="sm">
+                          Sin seguro
+                        </Badge>
+                      ) : selectedOrder.shippingInsured === true &&
+                        selectedShippingAmount > 0 ? (
+                        <Badge variant="success" size="sm">
+                          Envío asegurado
                         </Badge>
                       ) : null}
                     </div>
@@ -761,7 +785,7 @@ export function OrdersWorkspace() {
                     </Button>
 
                     {selectedNote ? (
-                      <div className="space-y-2">
+                      <div className="space-y-2.5">
                         <a
                           href={selectedNote.pdfUrl}
                           target="_blank"
@@ -800,6 +824,52 @@ export function OrdersWorkspace() {
                               ? "Enlace copiado"
                               : "Copiar link PDF"}
                           </Button>
+                        </div>
+
+                        <div className="space-y-1.5 rounded-ui border border-line bg-background/40 p-2.5">
+                          <label
+                            htmlFor="resend-sale-note-email"
+                            className="block text-[11px] font-semibold text-muted"
+                          >
+                            Reenviar nota por correo (Resend)
+                          </label>
+                          <div className="flex flex-col gap-1.5 sm:flex-row">
+                            <Input
+                              id="resend-sale-note-email"
+                              type="email"
+                              placeholder={
+                                selectedOrder.customer.email ??
+                                "correo@cliente.com"
+                              }
+                              value={
+                                resendEmailDraftByOrder[selectedOrder.id] ?? ""
+                              }
+                              onChange={(event) =>
+                                setResendEmailDraft(
+                                  selectedOrder.id,
+                                  event.target.value,
+                                )
+                              }
+                              className="h-8 text-xs"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={resendingEmailId === selectedOrder.id}
+                              onClick={() =>
+                                handleResendSaleNoteEmail(
+                                  selectedOrder,
+                                  selectedNote,
+                                )
+                              }
+                              className="shrink-0"
+                            >
+                              {resendingEmailId === selectedOrder.id
+                                ? "Enviando…"
+                                : "Reenviar correo"}
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     ) : null}

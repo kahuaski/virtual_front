@@ -262,6 +262,10 @@ describe("services", () => {
         tenantId: "t1",
       });
       await saleNotesService.issueForOrder("ord-1", { tenantId: "t1" });
+      await saleNotesService.resendEmail("sn-1", {
+        tenantId: "t1",
+        email: "cliente@correo.com",
+      });
 
       expect(http.get).toHaveBeenCalledWith("/orders", {
         params: { status: "PENDING", tenantId: "t1" },
@@ -290,6 +294,10 @@ describe("services", () => {
       expect(http.post).toHaveBeenCalledWith("/orders/ord-1/sale-note", {
         headers: { "x-tenant-id": "t1" },
         body: undefined,
+      });
+      expect(http.post).toHaveBeenCalledWith("/sale-notes/sn-1/resend-email", {
+        headers: { "x-tenant-id": "t1" },
+        body: { email: "cliente@correo.com" },
       });
     });
 

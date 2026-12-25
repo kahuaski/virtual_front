@@ -778,6 +778,8 @@ export interface Order {
   shippingAmount?: string;
   shippingCarrierCode?: string | null;
   shippingCarrierName?: string | null;
+  shippingInsured?: boolean;
+  shippingIsCod?: boolean;
   total: string;
   customerId: string | null;
   customer: OrderCustomer;
@@ -804,6 +806,8 @@ export interface OrderShippingInput {
   amount: string;
   carrierCode?: string;
   carrierName?: string;
+  insured?: boolean;
+  isCod?: boolean;
 }
 
 export interface OrderCustomerInput {
@@ -980,6 +984,17 @@ export interface ListSaleNotesParams {
   to?: string;
 }
 
+export interface ResendSaleNoteEmailInput {
+  tenantId?: string;
+  email?: string;
+}
+
+export interface ResendSaleNoteEmailResponse {
+  sent: true;
+  to: string;
+  saleNoteNumber: string;
+}
+
 export type PaymentProvider = "PAYPHONE" | "TRANSFER";
 export type PaymentIntentStatus =
   "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED" | "REFUNDED";
@@ -1013,6 +1028,7 @@ export interface PaymentEvidence {
   providerMessageId: string;
   from: string;
   subject: string;
+  receiptUrl?: string | null;
   receivedAt: string;
   amountCents: number;
   amount?: string;

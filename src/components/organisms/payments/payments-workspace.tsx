@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import { Card } from "@/components/atoms/card";
@@ -10,6 +11,7 @@ import {
   CheckCircleIcon,
   CreditCardIcon,
   FileTextIcon,
+  ImageIcon,
   PackageIcon,
   PlusIcon,
   RefreshIcon,
@@ -34,6 +36,7 @@ import {
   usePaymentsWorkspace,
 } from "@/hooks/payments/use-payments-workspace";
 import { resolveBankIconFullUrl } from "@/lib/payments/ecuador-banks";
+import { extractPaymentEvidenceReceipt } from "@/lib/payments/receipt-evidence";
 import { cn } from "@/lib/ui/cn";
 import { surfacePanelStyles, type BadgeVariant } from "@/lib/ui/variants";
 import type { BankAccountType, PaymentEvidenceStatus } from "@/types/api";
@@ -129,6 +132,28 @@ export function PaymentsWorkspace() {
     goToPreviousPage,
     goToNextPage,
   } = usePaymentsWorkspace();
+
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!lightboxUrl) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setLightboxUrl(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [lightboxUrl]);
+
+  const selectedReceipt = selectedEvidence
+    ? extractPaymentEvidenceReceipt(selectedEvidence)
+    : null;
 
   return (
     <section className="min-w-0 space-y-5 sm:space-y-6">
@@ -433,6 +458,7 @@ export function PaymentsWorkspace() {
               <div className="space-y-2.5 lg:col-span-6">
                 {items.map((evidence) => {
                   const isSelected = selectedEvidence?.id === evidence.id;
+                  const receipt = extractPaymentEvidenceReceipt(evidence);
                   return (
                     <button
                       key={evidence.id}
@@ -455,16 +481,23 @@ export function PaymentsWorkspace() {
                             {evidence.from} · {evidence.provider}
                           </p>
                         </div>
-                        <Badge
-                          variant={evidenceStatusVariant[evidence.status]}
-                          size="sm"
-                        >
-                          {evidenceStatusLabels[evidence.status]}
-                        </Badge>
+                        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                          {receipt.url ? (
+                            <Badge variant="primary" size="sm">
+                              Comprobante
+                            </Badge>
+                          ) : null}
+                          <Badge
+                            variant={evidenceStatusVariant[evidence.status]}
+                            size="sm"
+                          >
+                            {evidenceStatusLabels[evidence.status]}
+                          </Badge>
+                        </div>
                       </div>
 
                       <p className="mt-2 line-clamp-2 text-xs text-foreground/85">
-                        {evidence.subject}
+                        {receipt.cleanSubject}
                       </p>
 
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2 text-xs tabular-nums">
@@ -543,6 +576,76 @@ export function PaymentsWorkspace() {
                         </dd>
                       </div>
                     </dl>
+
+                    {selectedReceipt?.url ? (
+                      <div className="space-y-2.5 rounded-ui border border-line bg-background/40 p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                            <ImageIcon className="h-3.5 w-3.5 text-primary-strong" />
+                            <span>Comprobante adjunto</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {!selectedReceipt.isPdf ? (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  setLightboxUrl(selectedReceipt.url)
+                                }
+                              >
+                                Ampliar
+                              </Button>
+                            ) : null}
+                            <a
+                              href={selectedReceipt.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex min-h-8 items-center justify-center rounded-ui border border-primary-line bg-primary-soft/50 px-2.5 py-1 text-xs font-semibold text-primary-strong transition-colors hover:bg-primary-soft"
+                            >
+                              Abrir original
+                            </a>
+                          </div>
+                        </div>
+
+                        {selectedReceipt.isPdf ? (
+                          <div className="flex items-center gap-2 rounded-ui border border-line bg-surface p-3 text-xs text-muted">
+                            <FileTextIcon className="h-4 w-4 shrink-0 text-primary-strong" />
+                            <span>
+                              Comprobante en formato PDF. Ábrelo en una nueva
+                              pestaña para verificarlo antes de aprobar.
+                            </span>
+                          </div>
+                        ) : failedPreviewUrl === selectedReceipt.url ? (
+                          <p className="rounded-ui border border-line bg-surface p-3 text-xs text-muted">
+                            No se pudo previsualizar la imagen directamente. Usa
+                            &ldquo;Abrir original&rdquo; para revisarla.
+                          </p>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setLightboxUrl(selectedReceipt.url)}
+                            aria-label="Ampliar imagen del comprobante"
+                            className="block w-full overflow-hidden rounded-ui border border-line bg-surface p-1.5 transition-opacity hover:opacity-90"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={selectedReceipt.url}
+                              alt={`Comprobante de transferencia ${selectedEvidence.reference}`}
+                              onError={() =>
+                                setFailedPreviewUrl(selectedReceipt.url)
+                              }
+                              className="mx-auto max-h-56 w-full rounded-sm object-contain"
+                            />
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="rounded-ui border border-dashed border-line bg-background/30 px-3 py-2 text-xs text-muted">
+                        Sin imagen de comprobante adjunta (registro manual o
+                        notificación bancaria por texto).
+                      </p>
+                    )}
 
                     {selectedEvidence.status === "APPROVED" ? (
                       <div className="rounded-ui border border-success/40 bg-surface p-3 text-xs text-success">
@@ -1188,6 +1291,56 @@ export function PaymentsWorkspace() {
           )}
         </Card>
       )}
+      {lightboxUrl ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Vista ampliada del comprobante"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/70 p-4 backdrop-blur-[1px]"
+        >
+          <button
+            type="button"
+            aria-label="Cerrar vista ampliada"
+            onClick={() => setLightboxUrl(null)}
+            className="fixed inset-0 cursor-default"
+          />
+          <div className="relative z-10 flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-ui border border-line bg-surface shadow-low">
+            <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+              <p className="text-sm font-bold text-foreground">
+                Comprobante de transferencia
+                {selectedEvidence ? ` · Ref. ${selectedEvidence.reference}` : ""}
+              </p>
+              <div className="flex items-center gap-2">
+                <a
+                  href={lightboxUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-8 items-center justify-center rounded-ui border border-line bg-surface px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-primary-soft/30"
+                >
+                  Abrir original
+                </a>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setLightboxUrl(null)}
+                  aria-label="Cerrar comprobante ampliado"
+                >
+                  <XIcon className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+            <div className="overflow-auto bg-background/60 p-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={lightboxUrl}
+                alt="Comprobante de transferencia ampliado"
+                className="mx-auto max-h-[75dvh] w-auto rounded-ui object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

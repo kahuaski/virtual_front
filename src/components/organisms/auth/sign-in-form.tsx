@@ -4,6 +4,7 @@ import { Button } from "@/components/atoms/button";
 import { ArrowRightIcon } from "@/components/atoms/icons";
 import { FormField } from "@/components/molecules/form-field";
 import { useSignInForm } from "@/hooks/auth/use-sign-in-form";
+import { BRAND } from "@/lib/branding";
 
 interface SignInFormProps {
   next?: string;
@@ -26,7 +27,7 @@ export function SignInForm({ next }: SignInFormProps) {
           id="email"
           label="Email"
           type="email"
-          placeholder="admin@llmatiba.com"
+          placeholder={BRAND.emailPlaceholder}
           autoComplete="email"
           autoCapitalize="none"
           autoCorrect="off"

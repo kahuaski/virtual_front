@@ -48,6 +48,15 @@ const defaultBaseUrl = resolveDefaultApiBaseUrl({
   nodeEnv: process.env.NODE_ENV,
 });
 
+if (
+  process.env.NODE_ENV === "production" &&
+  !process.env.NEXT_PUBLIC_API_BASE_URL?.trim()
+) {
+  console.warn(
+    "[http/client] NEXT_PUBLIC_API_BASE_URL no está definida en producción; usando URL de respaldo por defecto.",
+  );
+}
+
 let config: HttpClientConfig = {
   baseUrl: defaultBaseUrl,
   getAccessToken: () => null,

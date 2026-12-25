@@ -44,7 +44,8 @@ const pendingEvidence: PaymentEvidence = {
   provider: "CUSTOMER_PORTAL",
   providerMessageId: "msg-1",
   from: "cliente@correo.com",
-  subject: "Transferencia Banco Pichincha",
+  subject:
+    "Transferencia Banco Pichincha | https://cdn.example.com/comprobante-trf.jpg",
   receivedAt: "2026-12-01T15:00:00.000Z",
   amountCents: 4990,
   amount: "49.90",
@@ -191,7 +192,18 @@ describe("PaymentsWorkspace", () => {
     const evidenceButton = await screen.findByRole("button", {
       name: /Ref\. TRF-8812/i,
     });
+    expect(screen.getByText("Comprobante")).toBeInTheDocument();
     await user.click(evidenceButton);
+    expect(
+      screen.getByAltText("Comprobante de transferencia TRF-8812"),
+    ).toHaveAttribute("src", "https://cdn.example.com/comprobante-trf.jpg");
+    await user.click(screen.getByRole("button", { name: "Ampliar" }));
+    expect(
+      screen.getByRole("dialog", { name: "Vista ampliada del comprobante" }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Cerrar comprobante ampliado" }),
+    );
     await user.click(
       screen.getByRole("button", {
         name: /Aprobar transferencia y marcar PAID/i,
