@@ -20,6 +20,7 @@ import {
   buildSaleNoteShareWhatsAppUrl,
   useSaleNotesWorkspace,
 } from "@/hooks/sale-notes/use-sale-notes-workspace";
+import { downloadCsv } from "@/lib/export/csv";
 
 function formatDateTime(iso: string): string {
   const date = new Date(iso);
@@ -96,6 +97,40 @@ export function SaleNotesWorkspace() {
               ))}
             </Select>
           ) : null}
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              downloadCsv(
+                `notas-de-venta-${new Date().toISOString().slice(0, 10)}.csv`,
+                [
+                  "Número",
+                  "Orden",
+                  "Emitida",
+                  "Cliente",
+                  "Cédula/RUC",
+                  "Email",
+                  "Teléfono",
+                  "PDF",
+                ],
+                filteredItems.map((note) => [
+                  note.number,
+                  note.orderId,
+                  note.issuedAt,
+                  note.customer.name ?? "",
+                  note.customer.taxId ?? "",
+                  note.customer.email ?? "",
+                  note.customer.phone ?? "",
+                  note.pdfUrl,
+                ]),
+              )
+            }
+            disabled={loading || filteredItems.length === 0}
+          >
+            <FileTextIcon className="h-3.5 w-3.5" />
+            Exportar CSV
+          </Button>
 
           <Button
             variant="outline"

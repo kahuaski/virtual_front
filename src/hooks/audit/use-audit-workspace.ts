@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/auth/use-auth";
 import { reportUnexpectedError } from "@/lib/ui/alerts";
 import { auditService } from "@/services/audit.service";
 import { tenantsService } from "@/services/tenants.service";
+import { useTenantContextStore } from "@/store/tenant-context-store";
 import type {
   AuditAction,
   AuditChannel,
@@ -41,7 +42,12 @@ export function useAuditWorkspace() {
   const isSuperAdmin = user?.role === "SUPER_ADMIN";
 
   const [tenants, setTenants] = useState<Tenant[]>([]);
-  const [selectedTenantId, setSelectedTenantId] = useState("");
+  const selectedTenantId = useTenantContextStore(
+    (state) => state.selectedTenantId,
+  );
+  const setGlobalTenantId = useTenantContextStore(
+    (state) => state.setSelectedTenantId,
+  );
   const [actionFilter, setActionFilter] = useState<"ALL" | AuditAction>("ALL");
   const [channelFilter, setChannelFilter] = useState<"ALL" | AuditChannel>(
     "ALL",
@@ -175,7 +181,7 @@ export function useAuditWorkspace() {
     tenants,
     selectedTenantId,
     setSelectedTenantId: (next: string) => {
-      setSelectedTenantId(next);
+      setGlobalTenantId(next);
       setPage(1);
     },
     actionFilter,
