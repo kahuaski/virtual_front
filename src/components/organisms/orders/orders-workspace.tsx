@@ -27,6 +27,7 @@ import {
   orderStatusLabels,
   useOrdersWorkspace,
 } from "@/hooks/orders/use-orders-workspace";
+import { downloadCsv } from "@/lib/export/csv";
 import { cn } from "@/lib/ui/cn";
 import { iconBoxStyles, type BadgeVariant } from "@/lib/ui/variants";
 import type { Order, OrderShipmentDeliveryType, OrderStatus } from "@/types/api";
@@ -144,6 +145,55 @@ export function OrdersWorkspace() {
               ))}
             </Select>
           ) : null}
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              downloadCsv(
+                `ordenes-${new Date().toISOString().slice(0, 10)}.csv`,
+                [
+                  "Orden",
+                  "Estado",
+                  "Fecha",
+                  "Cliente",
+                  "Email",
+                  "Teléfono",
+                  "Ciudad",
+                  "Carrier",
+                  "Contra entrega",
+                  "Asegurado",
+                  "Subtotal",
+                  "Descuento",
+                  "Envío",
+                  "Total",
+                  "Divisa",
+                ],
+                filteredItems.map((order) => [
+                  order.number,
+                  orderStatusLabels[order.status],
+                  order.createdAt,
+                  order.customer.name ?? "",
+                  order.customer.email ?? "",
+                  order.customer.phone ?? "",
+                  order.customer.city ?? "",
+                  order.shippingCarrierName ?? "",
+                  order.shippingIsCod ? "Sí" : "No",
+                  order.shippingInsured === false ? "No" : "Sí",
+                  order.subtotal,
+                  order.discountAmount,
+                  order.shippingAmount ?? "0.00",
+                  order.total,
+                  order.currency,
+                ]),
+              )
+            }
+            disabled={loading || filteredItems.length === 0}
+            className="w-full sm:w-auto"
+          >
+            <FileTextIcon className="h-3.5 w-3.5" />
+            Exportar CSV
+          </Button>
 
           <Button
             variant="outline"

@@ -25,6 +25,7 @@ import {
   XIcon,
 } from "@/components/atoms/icons";
 import { NavLink } from "@/components/molecules/nav-link";
+import { TenantScopeSelector } from "@/components/molecules/tenant-scope-selector";
 import { NotificationsBell } from "@/components/organisms/notifications/notifications-bell";
 import { useDashboardNavigation } from "@/hooks/dashboard/use-dashboard-navigation";
 import { BRAND } from "@/lib/branding";
@@ -115,6 +116,7 @@ export function DashboardNavbar() {
           </div>
 
           <div className="flex min-w-0 items-center gap-2.5">
+            <TenantScopeSelector userRole={user?.role} />
             <NotificationsBell />
             <div className="hidden min-w-0 text-right sm:block">
               <p className="truncate text-sm font-semibold text-foreground">

@@ -10,6 +10,7 @@ import {
 } from "@/lib/ui/alerts";
 import { saleNotesService } from "@/services/sale-notes.service";
 import { tenantsService } from "@/services/tenants.service";
+import { useTenantContextStore } from "@/store/tenant-context-store";
 import type { SaleNote, Tenant } from "@/types/api";
 
 const PAGE_LIMIT = 15;
@@ -46,7 +47,12 @@ export function useSaleNotesWorkspace() {
   const canResendEmail = hasPermission("sales:write");
 
   const [tenants, setTenants] = useState<Tenant[]>([]);
-  const [selectedTenantId, setSelectedTenantId] = useState("");
+  const selectedTenantId = useTenantContextStore(
+    (state) => state.selectedTenantId,
+  );
+  const setGlobalTenantId = useTenantContextStore(
+    (state) => state.setSelectedTenantId,
+  );
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [search, setSearch] = useState("");
@@ -230,7 +236,7 @@ export function useSaleNotesWorkspace() {
     tenants,
     selectedTenantId,
     setSelectedTenantId: (tenantId: string) => {
-      setSelectedTenantId(tenantId);
+      setGlobalTenantId(tenantId);
       setPage(1);
     },
     fromDate,

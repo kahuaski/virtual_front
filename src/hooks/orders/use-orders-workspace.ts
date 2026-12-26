@@ -13,6 +13,7 @@ import { saleNotesService } from "@/services/sale-notes.service";
 import { shippingService } from "@/services/shipping.service";
 import { tenantsService } from "@/services/tenants.service";
 import { useRealtimeResourceVersion } from "@/store/realtime-sync-store";
+import { useTenantContextStore } from "@/store/tenant-context-store";
 import type {
   JetbyTrackingResponse,
   Order,
@@ -84,7 +85,12 @@ export function useOrdersWorkspace() {
   const canWriteShipping = hasPermission("catalog:write");
 
   const [tenants, setTenants] = useState<Tenant[]>([]);
-  const [selectedTenantId, setSelectedTenantId] = useState("");
+  const selectedTenantId = useTenantContextStore(
+    (state) => state.selectedTenantId,
+  );
+  const setGlobalTenantId = useTenantContextStore(
+    (state) => state.setSelectedTenantId,
+  );
   const [statusFilter, setStatusFilter] = useState<"ALL" | OrderStatus>("ALL");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -569,7 +575,7 @@ export function useOrdersWorkspace() {
     tenants,
     selectedTenantId,
     setSelectedTenantId: (tenantId: string) => {
-      setSelectedTenantId(tenantId);
+      setGlobalTenantId(tenantId);
       setSelectedOrderId(null);
       setPage(1);
     },

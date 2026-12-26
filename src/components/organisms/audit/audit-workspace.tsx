@@ -6,6 +6,7 @@ import { Card } from "@/components/atoms/card";
 import {
   AlertTriangleIcon,
   CheckCircleIcon,
+  FileTextIcon,
   RefreshIcon,
   SearchIcon,
   ShieldIcon,
@@ -20,6 +21,7 @@ import {
   auditChannelLabels,
   useAuditWorkspace,
 } from "@/hooks/audit/use-audit-workspace";
+import { downloadCsv } from "@/lib/export/csv";
 import type { AuditAction, AuditChannel } from "@/types/api";
 
 function formatDateTime(iso: string): string {
@@ -108,6 +110,56 @@ export function AuditWorkspace() {
             <option value="30">Últimos 30 días</option>
             <option value="90">Últimos 90 días</option>
           </Select>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              downloadCsv(
+                `auditoria-${new Date().toISOString().slice(0, 10)}.csv`,
+                [
+                  "Fecha",
+                  "Email",
+                  "Rol",
+                  "Acción",
+                  "Canal",
+                  "Éxito",
+                  "Motivo",
+                  "Método",
+                  "Ruta",
+                  "HTTP",
+                  "IP",
+                  "Ciudad",
+                  "País",
+                  "Navegador",
+                  "SO",
+                  "Dispositivo",
+                ],
+                items.map((log) => [
+                  log.createdAt,
+                  log.email ?? "",
+                  log.userRole ?? "",
+                  auditActionLabels[log.action] ?? log.action,
+                  auditChannelLabels[log.channel] ?? log.channel,
+                  log.success ? "Sí" : "No",
+                  log.failureReason ?? "",
+                  log.httpMethod ?? "",
+                  log.path ?? "",
+                  log.statusCode ?? "",
+                  log.ipAddress ?? "",
+                  log.city ?? "",
+                  log.country ?? "",
+                  log.browser ?? "",
+                  log.os ?? "",
+                  log.deviceType ?? "",
+                ]),
+              )
+            }
+            disabled={loading || items.length === 0}
+          >
+            <FileTextIcon className="h-3.5 w-3.5" />
+            Exportar CSV
+          </Button>
 
           <Button
             variant="outline"
