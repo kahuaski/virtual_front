@@ -199,6 +199,14 @@ export interface CreateTenantInput {
   isActive?: boolean;
 }
 
+export interface UpdateTenantInput {
+  name?: string;
+  slug?: string;
+  whatsappNumber?: string;
+  bankDetails?: Record<string, unknown>;
+  isActive?: boolean;
+}
+
 export interface ListTenantsParams {
   page?: number;
   limit?: number;
@@ -778,6 +786,8 @@ export interface Order {
   shippingAmount?: string;
   shippingCarrierCode?: string | null;
   shippingCarrierName?: string | null;
+  shippingInsured?: boolean;
+  shippingIsCod?: boolean;
   total: string;
   customerId: string | null;
   customer: OrderCustomer;
@@ -804,6 +814,8 @@ export interface OrderShippingInput {
   amount: string;
   carrierCode?: string;
   carrierName?: string;
+  insured?: boolean;
+  isCod?: boolean;
 }
 
 export interface OrderCustomerInput {
@@ -980,6 +992,99 @@ export interface ListSaleNotesParams {
   to?: string;
 }
 
+export interface AuditSummaryParams {
+  tenantId?: string;
+  days?: number;
+}
+
+export type AuditChannel =
+  | "ADMIN_WEB"
+  | "STOREFRONT_WEB"
+  | "MOBILE_APP"
+  | "API_CLIENT"
+  | "UNKNOWN";
+
+export type AuditAction =
+  | "LOGIN_SUCCESS"
+  | "LOGIN_FAILED"
+  | "LOGOUT"
+  | "TOKEN_REFRESH"
+  | "RESOURCE_CREATED"
+  | "RESOURCE_UPDATED"
+  | "RESOURCE_DELETED"
+  | "PAYMENT_ACTION"
+  | "SHIPPING_ACTION"
+  | "OTHER";
+
+export interface AuditLog {
+  id: string;
+  tenantId: string | null;
+  userId: string | null;
+  email: string | null;
+  userRole: string | null;
+  action: AuditAction;
+  channel: AuditChannel;
+  success: boolean;
+  failureReason: string | null;
+  httpMethod: string | null;
+  path: string | null;
+  statusCode: number | null;
+  resource: string | null;
+  resourceId: string | null;
+  ipAddress: string | null;
+  country: string | null;
+  region: string | null;
+  city: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  locationSource: string | null;
+  userAgent: string | null;
+  deviceType: string | null;
+  browser: string | null;
+  os: string | null;
+  origin: string | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+export interface ListAuditLogsParams {
+  tenantId?: string;
+  userId?: string;
+  action?: AuditAction;
+  channel?: AuditChannel;
+  success?: boolean;
+  search?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface AuditSummary {
+  days: number;
+  totalEvents: number;
+  loginSuccessCount: number;
+  loginFailedCount: number;
+  byChannel: Array<{ channel: string; count: number }>;
+  byAction: Array<{ action: string; count: number }>;
+  topLocations: Array<{
+    country: string | null;
+    city: string | null;
+    count: number;
+  }>;
+}
+
+export interface ResendSaleNoteEmailInput {
+  tenantId?: string;
+  email?: string;
+}
+
+export interface ResendSaleNoteEmailResponse {
+  sent: true;
+  to: string;
+  saleNoteNumber: string;
+}
+
 export type PaymentProvider = "PAYPHONE" | "TRANSFER";
 export type PaymentIntentStatus =
   "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED" | "REFUNDED";
@@ -1013,6 +1118,7 @@ export interface PaymentEvidence {
   providerMessageId: string;
   from: string;
   subject: string;
+  receiptUrl?: string | null;
   receivedAt: string;
   amountCents: number;
   amount?: string;

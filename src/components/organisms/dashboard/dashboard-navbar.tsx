@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { Badge } from "@/components/atoms/badge";
+import { BrandMark } from "@/components/atoms/brand-mark";
 import { Button } from "@/components/atoms/button";
 import {
   ArrowUpDownIcon,
   BarChartIcon,
+  BuildingIcon,
   ClipboardListIcon,
   CreditCardIcon,
+  FileTextIcon,
   ImageIcon,
   KeyIcon,
   LayoutGridIcon,
@@ -22,8 +25,10 @@ import {
   XIcon,
 } from "@/components/atoms/icons";
 import { NavLink } from "@/components/molecules/nav-link";
+import { TenantScopeSelector } from "@/components/molecules/tenant-scope-selector";
 import { NotificationsBell } from "@/components/organisms/notifications/notifications-bell";
 import { useDashboardNavigation } from "@/hooks/dashboard/use-dashboard-navigation";
+import { BRAND } from "@/lib/branding";
 import {
   dashboardNavSectionLabels,
   type DashboardNavIcon,
@@ -39,8 +44,11 @@ const navIcons: Record<DashboardNavIcon, React.ReactNode> = {
   inventory: <ArrowUpDownIcon className="h-4 w-4" />,
   orders: <ClipboardListIcon className="h-4 w-4" />,
   payments: <CreditCardIcon className="h-4 w-4" />,
+  "sale-notes": <FileTextIcon className="h-4 w-4" />,
   analytics: <TrendingUpIcon className="h-4 w-4" />,
   reports: <BarChartIcon className="h-4 w-4" />,
+  audit: <ShieldIcon className="h-4 w-4" />,
+  tenants: <BuildingIcon className="h-4 w-4" />,
   users: <UsersIcon className="h-4 w-4" />,
   roles: <KeyIcon className="h-4 w-4" />,
 };
@@ -85,18 +93,9 @@ export function DashboardNavbar() {
               aria-label="Ir al dashboard"
               className="flex min-w-0 items-center gap-2 rounded-ui transition-opacity duration-150 hover:opacity-85 lg:hidden"
             >
-              <span
-                aria-hidden="true"
-                className={iconBoxStyles({
-                  tone: "solid-primary",
-                  size: "sm",
-                  className: "text-xs font-bold",
-                })}
-              >
-                LL
-              </span>
+              <BrandMark size="sm" />
               <span className="truncate font-display text-xl text-foreground">
-                Llmatiba
+                {BRAND.name}
               </span>
             </Link>
             <Badge
@@ -104,7 +103,7 @@ export function DashboardNavbar() {
               size="sm"
               className="hidden shrink-0 font-medium sm:inline-flex lg:hidden"
             >
-              Admin
+              {BRAND.badge}
             </Badge>
 
             {activeItem ? (
@@ -117,6 +116,7 @@ export function DashboardNavbar() {
           </div>
 
           <div className="flex min-w-0 items-center gap-2.5">
+            <TenantScopeSelector userRole={user?.role} />
             <NotificationsBell />
             <div className="hidden min-w-0 text-right sm:block">
               <p className="truncate text-sm font-semibold text-foreground">
@@ -153,18 +153,9 @@ export function DashboardNavbar() {
           <div className="relative z-10 flex h-dvh w-72 max-w-[85vw] flex-col border-r border-line bg-surface shadow-low">
             <div className="flex items-center justify-between bg-foreground px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 text-ink-foreground">
               <div className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className={iconBoxStyles({
-                    tone: "solid-primary",
-                    size: "sm",
-                    className: "text-xs font-bold",
-                  })}
-                >
-                  LL
-                </span>
+                <BrandMark size="sm" tone="dark" />
                 <span className="font-display text-lg text-ink-foreground">
-                  Llmatiba
+                  {BRAND.name}
                 </span>
               </div>
               <Button

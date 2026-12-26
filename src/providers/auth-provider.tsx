@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const accessTokenRef = useRef<string | null>(null);
   const refreshPromiseRef = useRef<Promise<string | null> | null>(null);
-  const bootstrapPromiseRef = useRef<Promise<void> | null>(null);
+  const hasBootstrappedRef = useRef(false);
 
   const clearSession = useCallback(() => {
     accessTokenRef.current = null;
@@ -116,10 +116,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshAccessToken,
     });
 
-    if (!bootstrapPromiseRef.current) {
-      bootstrapPromiseRef.current = refreshSession().finally(() => {
-        bootstrapPromiseRef.current = null;
-      });
+    if (!hasBootstrappedRef.current) {
+      hasBootstrappedRef.current = true;
+      void refreshSession();
     }
   }, [refreshAccessToken, refreshSession]);
 

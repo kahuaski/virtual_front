@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
+import { BrandMark } from "@/components/atoms/brand-mark";
 import { ShieldIcon } from "@/components/atoms/icons";
-import { iconBoxStyles, surfacePanelStyles } from "@/lib/ui/variants";
+import { BRAND } from "@/lib/branding";
+import { surfacePanelStyles } from "@/lib/ui/variants";
 
 interface AuthCardTemplateProps {
   eyebrow?: string;
@@ -41,18 +43,9 @@ export function AuthCardTemplate({
 
         <div className="relative flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              className={iconBoxStyles({
-                tone: "solid-primary",
-                size: "sm",
-                className: "text-xs font-bold",
-              })}
-            >
-              LL
-            </span>
+            <BrandMark size="sm" tone="dark" />
             <span className="truncate font-display text-xl tracking-tight text-ink-foreground">
-              Llmatiba
+              {BRAND.name}
             </span>
           </div>
 

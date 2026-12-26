@@ -13,6 +13,7 @@ import { saleNotesService } from "@/services/sale-notes.service";
 import { shippingService } from "@/services/shipping.service";
 import { tenantsService } from "@/services/tenants.service";
 import { useRealtimeResourceVersion } from "@/store/realtime-sync-store";
+import { useTenantContextStore } from "@/store/tenant-context-store";
 import type {
   JetbyTrackingResponse,
   Order,
@@ -84,8 +85,15 @@ export function useOrdersWorkspace() {
   const canWriteShipping = hasPermission("catalog:write");
 
   const [tenants, setTenants] = useState<Tenant[]>([]);
-  const [selectedTenantId, setSelectedTenantId] = useState("");
+  const selectedTenantId = useTenantContextStore(
+    (state) => state.selectedTenantId,
+  );
+  const setGlobalTenantId = useTenantContextStore(
+    (state) => state.setSelectedTenantId,
+  );
   const [statusFilter, setStatusFilter] = useState<"ALL" | OrderStatus>("ALL");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
@@ -106,6 +114,10 @@ export function useOrdersWorkspace() {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [transitioningId, setTransitioningId] = useState<string | null>(null);
   const [issuingNoteId, setIssuingNoteId] = useState<string | null>(null);
+  const [resendingEmailId, setResendingEmailId] = useState<string | null>(null);
+  const [resendEmailDraftByOrder, setResendEmailDraftByOrder] = useState<
+    Record<string, string>
+  >({});
   const [saleNotesByOrder, setSaleNotesByOrder] = useState<
     Record<string, SaleNote>
   >({});
@@ -166,6 +178,13 @@ export function useOrdersWorkspace() {
   useEffect(() => {
     const controller = new AbortController();
 
+    const fromIso = fromDate.trim()
+      ? new Date(`${fromDate.trim()}T00:00:00.000Z`).toISOString()
+      : undefined;
+    const toIso = toDate.trim()
+      ? new Date(`${toDate.trim()}T23:59:59.999Z`).toISOString()
+      : undefined;
+
     ordersService
       .list(
         {
@@ -173,6 +192,8 @@ export function useOrdersWorkspace() {
           limit: PAGE_LIMIT,
           status: statusFilter === "ALL" ? undefined : statusFilter,
           tenantId: effectiveTenantId,
+          from: fromIso,
+          to: toIso,
         },
         controller.signal,
       )
@@ -199,7 +220,15 @@ export function useOrdersWorkspace() {
     return () => {
       controller.abort();
     };
-  }, [effectiveTenantId, ordersSyncVersion, page, reloadKey, statusFilter]);
+  }, [
+    effectiveTenantId,
+    fromDate,
+    ordersSyncVersion,
+    page,
+    reloadKey,
+    statusFilter,
+    toDate,
+  ]);
 
   const shipmentRequestKey =
     selectedOrderId && canReadShipping
@@ -399,6 +428,7 @@ export function useOrdersWorkspace() {
           tenantId: effectiveTenantId,
           carrierId: order.shippingCarrierCode ?? undefined,
           tipoEntrega: deliveryType,
+          ...(order.shippingIsCod ? { conRecaudo: true } : {}),
         });
         setShipmentsByOrder((prev) => ({ ...prev, [order.id]: shipment }));
         showGlobalSuccess(
@@ -474,6 +504,44 @@ export function useOrdersWorkspace() {
     [effectiveTenantId],
   );
 
+  const setResendEmailDraft = useCallback((orderId: string, email: string) => {
+    setResendEmailDraftByOrder((prev) => ({ ...prev, [orderId]: email }));
+  }, []);
+
+  const handleResendSaleNoteEmail = useCallback(
+    async (order: Order, note: SaleNote) => {
+      const overrideEmail = resendEmailDraftByOrder[order.id]?.trim();
+      const targetEmail = overrideEmail || order.customer.email?.trim() || "";
+
+      if (!targetEmail) {
+        showGlobalValidationAlert(
+          [
+            "Ingresa un correo electrónico destinatario para reenviar la nota de venta.",
+          ],
+          "Correo requerido",
+        );
+        return;
+      }
+
+      setResendingEmailId(order.id);
+      try {
+        const result = await saleNotesService.resendEmail(note.id, {
+          tenantId: effectiveTenantId,
+          email: overrideEmail || undefined,
+        });
+        showGlobalSuccess(
+          `Nota de venta ${result.saleNoteNumber} reenviada a ${result.to}.`,
+          "Correo enviado",
+        );
+      } catch (caught) {
+        reportUnexpectedError(caught);
+      } finally {
+        setResendingEmailId(null);
+      }
+    },
+    [effectiveTenantId, resendEmailDraftByOrder],
+  );
+
   const handleCopySaleNoteLink = useCallback(
     async (orderId: string, pdfUrl: string) => {
       try {
@@ -507,13 +575,28 @@ export function useOrdersWorkspace() {
     tenants,
     selectedTenantId,
     setSelectedTenantId: (tenantId: string) => {
-      setSelectedTenantId(tenantId);
+      setGlobalTenantId(tenantId);
       setSelectedOrderId(null);
       setPage(1);
     },
     statusFilter,
     setStatusFilter: (next: "ALL" | OrderStatus) => {
       setStatusFilter(next);
+      setPage(1);
+    },
+    fromDate,
+    setFromDate: (next: string) => {
+      setFromDate(next);
+      setPage(1);
+    },
+    toDate,
+    setToDate: (next: string) => {
+      setToDate(next);
+      setPage(1);
+    },
+    clearDateRange: () => {
+      setFromDate("");
+      setToDate("");
       setPage(1);
     },
     search,
@@ -530,10 +613,14 @@ export function useOrdersWorkspace() {
     clearSelection: () => setSelectedOrderId(null),
     transitioningId,
     issuingNoteId,
+    resendingEmailId,
+    resendEmailDraftByOrder,
+    setResendEmailDraft,
     saleNotesByOrder,
     copiedNoteOrderId,
     handleTransitionStatus,
     handleIssueSaleNote,
+    handleResendSaleNoteEmail,
     handleCopySaleNoteLink,
     // Jetby shipping
     selectedShipment,

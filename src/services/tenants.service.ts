@@ -6,6 +6,7 @@ import type {
   Tenant,
   TenantPaymentSettings,
   TenantShippingAddress,
+  UpdateTenantInput,
   UpdateTenantPaymentSettingsInput,
   UpdateTenantShippingAddressInput,
 } from "@/types/api";
@@ -16,12 +17,26 @@ function tenantHeaders(tenantId?: string): Record<string, string> | undefined {
 }
 
 export const tenantsService = {
-  list(params: ListTenantsParams = {}): Promise<Paginated<Tenant>> {
-    return http.get<Paginated<Tenant>>("/tenants", { params });
+  list(params: ListTenantsParams = {}, signal?: AbortSignal): Promise<Paginated<Tenant>> {
+    return http.get<Paginated<Tenant>>("/tenants", { params, signal });
+  },
+
+  getById(id: string, signal?: AbortSignal): Promise<Tenant> {
+    return http.get<Tenant>(`/tenants/${encodeURIComponent(id)}`, { signal });
   },
 
   create(input: CreateTenantInput): Promise<Tenant> {
     return http.post<Tenant>("/tenants", { body: input });
+  },
+
+  update(id: string, input: UpdateTenantInput): Promise<Tenant> {
+    return http.patch<Tenant>(`/tenants/${encodeURIComponent(id)}`, {
+      body: input,
+    });
+  },
+
+  remove(id: string): Promise<void> {
+    return http.delete<void>(`/tenants/${encodeURIComponent(id)}`);
   },
 
   getPaymentSettings(

@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { Badge } from "@/components/atoms/badge";
+import { BrandMark } from "@/components/atoms/brand-mark";
 import { Button } from "@/components/atoms/button";
 import {
   ArrowUpDownIcon,
   BarChartIcon,
+  BuildingIcon,
   ClipboardListIcon,
   CreditCardIcon,
+  FileTextIcon,
   ImageIcon,
   KeyIcon,
   LayoutGridIcon,
@@ -21,11 +24,11 @@ import {
 } from "@/components/atoms/icons";
 import { NavLink } from "@/components/molecules/nav-link";
 import { useDashboardNavigation } from "@/hooks/dashboard/use-dashboard-navigation";
+import { BRAND } from "@/lib/branding";
 import {
   dashboardNavSectionLabels,
   type DashboardNavIcon,
 } from "@/lib/navigation/dashboard-navigation";
-import { iconBoxStyles } from "@/lib/ui/variants";
 
 const navIcons: Record<DashboardNavIcon, React.ReactNode> = {
   dashboard: <LayoutGridIcon className="h-4 w-4" />,
@@ -36,8 +39,11 @@ const navIcons: Record<DashboardNavIcon, React.ReactNode> = {
   inventory: <ArrowUpDownIcon className="h-4 w-4" />,
   orders: <ClipboardListIcon className="h-4 w-4" />,
   payments: <CreditCardIcon className="h-4 w-4" />,
+  "sale-notes": <FileTextIcon className="h-4 w-4" />,
   analytics: <TrendingUpIcon className="h-4 w-4" />,
   reports: <BarChartIcon className="h-4 w-4" />,
+  audit: <ShieldIcon className="h-4 w-4" />,
+  tenants: <BuildingIcon className="h-4 w-4" />,
   users: <UsersIcon className="h-4 w-4" />,
   roles: <KeyIcon className="h-4 w-4" />,
 };
@@ -56,22 +62,13 @@ export function DashboardSidebar() {
           aria-label="Ir al dashboard"
           className="flex min-w-0 items-center gap-2.5 rounded-ui transition-opacity duration-150 hover:opacity-85"
         >
-          <span
-            aria-hidden="true"
-            className={iconBoxStyles({
-              tone: "solid-primary",
-              size: "sm",
-              className: "text-xs font-bold",
-            })}
-          >
-            10X
-          </span>
+          <BrandMark size="sm" />
           <span className="truncate font-display text-xl tracking-tight text-foreground">
-            10X Panel
+            {BRAND.name}
           </span>
         </Link>
         <Badge variant="primary" size="sm">
-          Admin
+          {BRAND.badge}
         </Badge>
       </div>
 

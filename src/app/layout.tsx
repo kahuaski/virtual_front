@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Instrument_Serif, Manrope } from "next/font/google";
 import { GlobalAlert } from "@/components/organisms/feedback/global-alert";
 import { GlobalLoader } from "@/components/organisms/feedback/global-loader";
+import { BRAND } from "@/lib/branding";
 import { AuthProvider } from "@/providers/auth-provider";
 import "./globals.css";
 
@@ -19,9 +20,8 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "Llmatiba — Panel administrativo",
-  description:
-    "Panel administrativo para la gestión de productos, inventario, ofertas y operación de Llmatiba.",
+  title: BRAND.title,
+  description: BRAND.description,
 };
 
 export const viewport: Viewport = {

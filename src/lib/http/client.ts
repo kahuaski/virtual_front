@@ -25,6 +25,7 @@ type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export const LOCAL_API_BASE_URL = "http://localhost:3000/api/v0";
 export const PRODUCTION_API_BASE_URL =
   "https://smoggy-zitella-tranqui-45397858.apps.mistral.run/api/v0";
+export const SAME_ORIGIN_API_PROXY_PATH = "/api/v0";
 
 export function resolveDefaultApiBaseUrl(options?: {
   apiBaseUrl?: string;
@@ -43,10 +44,55 @@ export function resolveDefaultApiBaseUrl(options?: {
   ).replace(/\/+$/, "");
 }
 
-const defaultBaseUrl = resolveDefaultApiBaseUrl({
+export function resolveRuntimeApiBaseUrl(options?: {
+  apiBaseUrl?: string;
+  nodeEnv?: string;
+  browserOrigin?: string | null;
+  disableProxy?: boolean;
+}): string {
+  const targetUrl = resolveDefaultApiBaseUrl({
+    apiBaseUrl: options?.apiBaseUrl,
+    nodeEnv: options?.nodeEnv,
+  });
+
+  if (options?.disableProxy || options?.nodeEnv === "test") {
+    return targetUrl;
+  }
+
+  const browserOrigin = options?.browserOrigin?.trim();
+  if (!browserOrigin) {
+    return targetUrl;
+  }
+
+  try {
+    const parsedTarget = new URL(targetUrl);
+    const parsedBrowser = new URL(browserOrigin);
+    if (parsedTarget.origin !== parsedBrowser.origin) {
+      return SAME_ORIGIN_API_PROXY_PATH;
+    }
+  } catch {
+    return targetUrl;
+  }
+
+  return targetUrl;
+}
+
+const defaultBaseUrl = resolveRuntimeApiBaseUrl({
   apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
   nodeEnv: process.env.NODE_ENV,
+  browserOrigin:
+    typeof window !== "undefined" ? window.location?.origin : null,
+  disableProxy: process.env.NEXT_PUBLIC_DISABLE_API_PROXY === "true",
 });
+
+if (
+  process.env.NODE_ENV === "production" &&
+  !process.env.NEXT_PUBLIC_API_BASE_URL?.trim()
+) {
+  console.warn(
+    "[http/client] NEXT_PUBLIC_API_BASE_URL no está definida en producción; usando URL de respaldo por defecto.",
+  );
+}
 
 let config: HttpClientConfig = {
   baseUrl: defaultBaseUrl,
@@ -75,7 +121,15 @@ export async function refreshHttpAccessToken(): Promise<string | null> {
 
 function buildUrl(path: string, params?: object): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  const url = new URL(`${config.baseUrl}${normalizedPath}`);
+  const rawTarget = `${config.baseUrl}${normalizedPath}`;
+  const isAbsolute = /^https?:\/\//i.test(rawTarget);
+  const baseOrigin =
+    typeof window !== "undefined" && window.location?.origin
+      ? window.location.origin
+      : "http://localhost";
+  const url = isAbsolute
+    ? new URL(rawTarget)
+    : new URL(rawTarget, baseOrigin);
 
   if (params) {
     const entries = Object.entries(params) as [string, QueryValue][];
@@ -89,7 +143,7 @@ function buildUrl(path: string, params?: object): string {
     }
   }
 
-  return url.toString();
+  return isAbsolute ? url.toString() : `${url.pathname}${url.search}`;
 }
 
 function shouldRefresh(path: string): boolean {
@@ -99,13 +153,20 @@ function shouldRefresh(path: string): boolean {
 }
 
 function isExpectedAuthFailure(path: string, error: unknown): boolean {
-  if (!(error instanceof ApiError) || error.status !== 401) {
+  if (!(error instanceof ApiError)) {
     return false;
   }
 
-  return ["/auth/refresh", "/auth/me", "/auth/revoke"].some((authPath) =>
-    path.startsWith(authPath),
-  );
+  if (
+    (error.status === 400 || error.status === 401) &&
+    ["/auth/refresh", "/auth/revoke"].some((authPath) =>
+      path.startsWith(authPath),
+    )
+  ) {
+    return true;
+  }
+
+  return error.status === 401 && path.startsWith("/auth/me");
 }
 
 function normalizeError(error: unknown): unknown {

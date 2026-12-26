@@ -115,6 +115,9 @@ describe("NotificationsBell y parseSseEvents", () => {
     expect(
       await screen.findByText("Stock bajo en Camiseta"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Stock bajo en Camiseta/i }),
+    ).toHaveAttribute("href", "/inventory");
 
     await user.click(screen.getByRole("button", { name: /Marcar todo/i }));
 

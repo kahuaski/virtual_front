@@ -21,7 +21,7 @@ import type {
   ProductVariantOptionType,
 } from "@/types/api";
 
-export type ProductDetailTab = "details" | "variants" | "offers";
+export type ProductDetailTab = "details" | "variants" | "units" | "offers";
 
 export interface SpecRowDraft {
   localKey: string;

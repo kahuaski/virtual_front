@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import { Card } from "@/components/atoms/card";
@@ -16,6 +17,7 @@ import {
 } from "@/components/atoms/icons";
 import { Input } from "@/components/atoms/input";
 import { Select } from "@/components/atoms/select";
+import { ConfirmDialog } from "@/components/molecules/confirm-dialog";
 import { KpiCard } from "@/components/molecules/kpi-card";
 import { Pagination } from "@/components/molecules/pagination";
 import { StateCard } from "@/components/molecules/state-card";
@@ -25,9 +27,10 @@ import {
   orderStatusLabels,
   useOrdersWorkspace,
 } from "@/hooks/orders/use-orders-workspace";
+import { downloadCsv } from "@/lib/export/csv";
 import { cn } from "@/lib/ui/cn";
 import { iconBoxStyles, type BadgeVariant } from "@/lib/ui/variants";
-import type { OrderShipmentDeliveryType, OrderStatus } from "@/types/api";
+import type { Order, OrderShipmentDeliveryType, OrderStatus } from "@/types/api";
 
 const orderStatusVariants: Record<OrderStatus, BadgeVariant> = {
   PENDING: "accent",
@@ -54,6 +57,11 @@ export function OrdersWorkspace() {
     setSelectedTenantId,
     statusFilter,
     setStatusFilter,
+    fromDate,
+    setFromDate,
+    toDate,
+    setToDate,
+    clearDateRange,
     search,
     setSearch,
     items,
@@ -68,10 +76,14 @@ export function OrdersWorkspace() {
     clearSelection,
     transitioningId,
     issuingNoteId,
+    resendingEmailId,
+    resendEmailDraftByOrder,
+    setResendEmailDraft,
     saleNotesByOrder,
     copiedNoteOrderId,
     handleTransitionStatus,
     handleIssueSaleNote,
+    handleResendSaleNoteEmail,
     handleCopySaleNoteLink,
     selectedShipment,
     loadingShipment,
@@ -98,6 +110,9 @@ export function OrdersWorkspace() {
     ? trackingByOrder[selectedOrder.id]
     : undefined;
   const selectedShippingAmount = Number(selectedOrder?.shippingAmount ?? "0");
+  const [confirmCancelOrder, setConfirmCancelOrder] = useState<Order | null>(
+    null,
+  );
 
   return (
     <section className="min-w-0 space-y-4">
@@ -130,6 +145,55 @@ export function OrdersWorkspace() {
               ))}
             </Select>
           ) : null}
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              downloadCsv(
+                `ordenes-${new Date().toISOString().slice(0, 10)}.csv`,
+                [
+                  "Orden",
+                  "Estado",
+                  "Fecha",
+                  "Cliente",
+                  "Email",
+                  "Teléfono",
+                  "Ciudad",
+                  "Carrier",
+                  "Contra entrega",
+                  "Asegurado",
+                  "Subtotal",
+                  "Descuento",
+                  "Envío",
+                  "Total",
+                  "Divisa",
+                ],
+                filteredItems.map((order) => [
+                  order.number,
+                  orderStatusLabels[order.status],
+                  order.createdAt,
+                  order.customer.name ?? "",
+                  order.customer.email ?? "",
+                  order.customer.phone ?? "",
+                  order.customer.city ?? "",
+                  order.shippingCarrierName ?? "",
+                  order.shippingIsCod ? "Sí" : "No",
+                  order.shippingInsured === false ? "No" : "Sí",
+                  order.subtotal,
+                  order.discountAmount,
+                  order.shippingAmount ?? "0.00",
+                  order.total,
+                  order.currency,
+                ]),
+              )
+            }
+            disabled={loading || filteredItems.length === 0}
+            className="w-full sm:w-auto"
+          >
+            <FileTextIcon className="h-3.5 w-3.5" />
+            Exportar CSV
+          </Button>
 
           <Button
             variant="outline"
@@ -172,8 +236,8 @@ export function OrdersWorkspace() {
       </div>
 
       <Card padding="none" className="p-3.5 sm:p-4">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative min-w-0 flex-1 sm:max-w-md">
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative min-w-0 flex-1 lg:max-w-md">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" />
             <Input
               type="search"
@@ -187,22 +251,49 @@ export function OrdersWorkspace() {
             />
           </div>
 
-          <Select
-            tone="default"
-            controlSize="sm"
-            aria-label="Filtrar por estado de orden"
-            value={statusFilter}
-            onChange={(event) =>
-              setStatusFilter(event.target.value as "ALL" | OrderStatus)
-            }
-            className="w-full sm:w-48"
-          >
-            <option value="ALL">Todos los estados</option>
-            <option value="PENDING">Pendientes</option>
-            <option value="PAID">Pagadas</option>
-            <option value="COMPLETED">Completadas</option>
-            <option value="CANCELLED">Canceladas</option>
-          </Select>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              type="date"
+              aria-label="Órdenes desde fecha"
+              value={fromDate}
+              onChange={(event) => setFromDate(event.target.value)}
+              className="h-8 w-36 text-xs"
+            />
+            <Input
+              type="date"
+              aria-label="Órdenes hasta fecha"
+              value={toDate}
+              onChange={(event) => setToDate(event.target.value)}
+              className="h-8 w-36 text-xs"
+            />
+            {fromDate || toDate ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={clearDateRange}
+              >
+                Limpiar fechas
+              </Button>
+            ) : null}
+
+            <Select
+              tone="default"
+              controlSize="sm"
+              aria-label="Filtrar por estado de orden"
+              value={statusFilter}
+              onChange={(event) =>
+                setStatusFilter(event.target.value as "ALL" | OrderStatus)
+              }
+              className="w-full sm:w-44"
+            >
+              <option value="ALL">Todos los estados</option>
+              <option value="PENDING">Pendientes</option>
+              <option value="PAID">Pagadas</option>
+              <option value="COMPLETED">Completadas</option>
+              <option value="CANCELLED">Canceladas</option>
+            </Select>
+          </div>
         </div>
       </Card>
 
@@ -264,6 +355,11 @@ export function OrdersWorkspace() {
                                   size="sm"
                                 >
                                   {orderStatusLabels[order.status]}
+                                </Badge>
+                              ) : null}
+                              {order.shippingIsCod ? (
+                                <Badge variant="accent" size="sm">
+                                  COD
                                 </Badge>
                               ) : null}
                             </div>
@@ -376,6 +472,21 @@ export function OrdersWorkspace() {
                       {selectedOrder.shippingCarrierName ? (
                         <Badge variant="neutral" size="sm">
                           {selectedOrder.shippingCarrierName}
+                        </Badge>
+                      ) : null}
+                      {selectedOrder.shippingIsCod ? (
+                        <Badge variant="accent" size="sm">
+                          Contra entrega (COD)
+                        </Badge>
+                      ) : null}
+                      {selectedOrder.shippingInsured === false ? (
+                        <Badge variant="neutral" size="sm">
+                          Sin seguro
+                        </Badge>
+                      ) : selectedOrder.shippingInsured === true &&
+                        selectedShippingAmount > 0 ? (
+                        <Badge variant="success" size="sm">
+                          Envío asegurado
                         </Badge>
                       ) : null}
                     </div>
@@ -721,9 +832,16 @@ export function OrdersWorkspace() {
                             size="sm"
                             fullWidth
                             disabled={transitioningId === selectedOrder.id}
-                            onClick={() =>
-                              handleTransitionStatus(selectedOrder, nextStatus)
-                            }
+                            onClick={() => {
+                              if (nextStatus === "CANCELLED") {
+                                setConfirmCancelOrder(selectedOrder);
+                                return;
+                              }
+                              void handleTransitionStatus(
+                                selectedOrder,
+                                nextStatus,
+                              );
+                            }}
                           >
                             {transitioningId === selectedOrder.id
                               ? "Actualizando…"
@@ -761,7 +879,7 @@ export function OrdersWorkspace() {
                     </Button>
 
                     {selectedNote ? (
-                      <div className="space-y-2">
+                      <div className="space-y-2.5">
                         <a
                           href={selectedNote.pdfUrl}
                           target="_blank"
@@ -801,6 +919,52 @@ export function OrdersWorkspace() {
                               : "Copiar link PDF"}
                           </Button>
                         </div>
+
+                        <div className="space-y-1.5 rounded-ui border border-line bg-background/40 p-2.5">
+                          <label
+                            htmlFor="resend-sale-note-email"
+                            className="block text-[11px] font-semibold text-muted"
+                          >
+                            Reenviar nota por correo (Resend)
+                          </label>
+                          <div className="flex flex-col gap-1.5 sm:flex-row">
+                            <Input
+                              id="resend-sale-note-email"
+                              type="email"
+                              placeholder={
+                                selectedOrder.customer.email ??
+                                "correo@cliente.com"
+                              }
+                              value={
+                                resendEmailDraftByOrder[selectedOrder.id] ?? ""
+                              }
+                              onChange={(event) =>
+                                setResendEmailDraft(
+                                  selectedOrder.id,
+                                  event.target.value,
+                                )
+                              }
+                              className="h-8 text-xs"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={resendingEmailId === selectedOrder.id}
+                              onClick={() =>
+                                handleResendSaleNoteEmail(
+                                  selectedOrder,
+                                  selectedNote,
+                                )
+                              }
+                              className="shrink-0"
+                            >
+                              {resendingEmailId === selectedOrder.id
+                                ? "Enviando…"
+                                : "Reenviar correo"}
+                            </Button>
+                          </div>
+                        </div>
                       </div>
                     ) : null}
                   </div>
@@ -810,6 +974,31 @@ export function OrdersWorkspace() {
           </div>
         ) : null}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmCancelOrder)}
+        title="¿Cancelar esta orden?"
+        description={
+          confirmCancelOrder
+            ? `La orden ${confirmCancelOrder.number} pasará a estado Cancelada de forma definitiva y liberará el stock reservado. Esta acción no se puede deshacer.`
+            : ""
+        }
+        confirmLabel="Sí, cancelar orden"
+        tone="danger"
+        busy={
+          Boolean(confirmCancelOrder) &&
+          transitioningId === confirmCancelOrder?.id
+        }
+        onCancel={() => setConfirmCancelOrder(null)}
+        onConfirm={async () => {
+          if (!confirmCancelOrder) {
+            return;
+          }
+          const target = confirmCancelOrder;
+          setConfirmCancelOrder(null);
+          await handleTransitionStatus(target, "CANCELLED");
+        }}
+      />
     </section>
   );
 }

@@ -39,7 +39,7 @@ describe("HomeAuthPanel", () => {
     );
     render(<HomeAuthPanel />);
 
-    expect(screen.getByText(/ingresa al panel/i)).toBeInTheDocument();
+    expect(screen.getByText(/ingresa a merkec/i)).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
   });
 
